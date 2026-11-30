@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Drone Security Analyst{% endblock %}</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <aside class="side">
+    <div class="brand"><div class="logo">DS</div><div><b>Drone Security</b><small>{{ site.name }}</small></div></div>
+    <nav class="nav">
+      <a href="/" class="{{ 'on' if page == 'home' }}">Missions</a>
+      <a href="/alerts" class="{{ 'on' if page == 'alerts' }}">Alerts</a>
+      <a href="/search" class="{{ 'on' if page == 'search' }}">Search frames</a>
+      <a href="/entities" class="{{ 'on' if page == 'entities' }}">People &amp; vehicles</a>
+      <a href="/chat" class="{{ 'on' if page == 'chat' }}">Ask the analyst</a>
+      <a href="/docs" target="_blank" rel="noopener">API docs</a>
+    </nav>
+    <div class="foot">Times in {{ site.timezone.key }}</div>
+  </aside>
+  <main>{% block content %}{% endblock %}</main>
+  <script src="/static/app.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

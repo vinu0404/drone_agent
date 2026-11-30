@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="top"><div><h1>Ask the analyst</h1><div class="sub">Grounded answers with cited frames and alerts, plus recommended actions. Follow-up questions keep context.</div></div>
+  <div class="row"><input id="mission" type="number" min="1" placeholder="Mission #" style="width:110px" value="{{ mission_id or '' }}">
+    <button class="btn ghost" id="new">New conversation</button></div></div>
+<section class="card chat">
+  <div class="msgs" id="msgs">
+    <div class="suggest" id="suggest">
+      {% for q in ["What happened during the night?", "Show all truck events.", "How many times did the blue Ford F150 visit?",
+                   "Were there any restricted-area entries?", "Summarise the whole patrol in one sentence."] %}
+      <button type="button">{{ q }}</button>{% endfor %}
+    </div>
+  </div>
+  <form class="composer" id="f"><input id="q" placeholder="Ask about the patrol…" maxlength="2000" required autocomplete="off"><button class="btn">Ask</button></form>
+</section>
+{% endblock %}
+{% block scripts %}<script>
+let thread = null; const msgs = document.getElementById('msgs');
+function citeLink(c) {
+  const href = c.kind === 'frame' ? `/api/v1/frames/${c.id}` : c.kind === 'alert' ? `/alerts` : '#';
+  return el('a', { class: 'chip', href, target: '_blank' }, `${c.kind} ${c.id}`);
+}
+async function ask(text) {
+  document.getElementById('suggest')?.remove();
+  msgs.append(el('div', { class: 'msg user' }, text));
+  const pending = el('div', { class: 'msg bot sub' }, 'Thinking… (searching the index)'); msgs.append(pending); msgs.scrollTop = msgs.scrollHeight;
+  const mid = document.getElementById('mission').value;
+  try {
+    const r = await api('/api/v1/agent/chat', { method: 'POST', body: { message: text, thread_id: thread, mission_id: mid ? Number(mid) : null } });
+    thread = r.thread_id;
+    pending.replaceWith(el('div', { class: 'msg bot' }, el('div', { style: 'white-space:pre-wrap' }, r.answer),
+      r.recommendations.length ? el('ul', { class: 'recs' }, r.recommendations.map(x => el('li', {}, x))) : null,
+      r.citations.length ? el('div', { class: 'cites' }, r.citations.map(citeLink)) : null,
+      el('div', { class: 'meta' }, `${r.tool_calls} tool calls${r.dropped_citations ? ` · ${r.dropped_citations} unverifiable citation(s) removed` : ''}`)));
+  } catch (err) { pending.replaceWith(el('div', { class: 'msg bot err' }, err.message)); }
+  msgs.scrollTop = msgs.scrollHeight;
+}
+document.getElementById('f').addEventListener('submit', (e) => { e.preventDefault(); const q = document.getElementById('q'); const t = q.value.trim(); q.value = ''; if (t) ask(t); });
+document.querySelectorAll('#suggest button').forEach(b => b.onclick = () => ask(b.textContent));
+document.getElementById('new').onclick = () => location.reload();
+</script>{% endblock %}

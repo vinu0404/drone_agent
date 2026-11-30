@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="top"><div><h1>Search frames</h1><div class="sub">Hybrid search: words + meaning + objects. Try "show all truck events", "person in black hoodie", "someone near the fuel depot".</div></div></div>
+<section class="card">
+  <form id="f" class="row">
+    <input id="q" placeholder="What are you looking for?" style="flex:1;min-width:260px" required maxlength="300">
+    <select id="cls"><option value="">Any object</option><option>person</option><option>vehicle</option></select>
+    <input id="mission" type="number" min="1" placeholder="Mission #" style="width:110px">
+    <button class="btn">Search</button>
+  </form>
+  <div class="sub" id="meta" style="margin:10px 0"></div>
+  <div class="results" id="results"></div>
+</section>
+{% endblock %}
+{% block scripts %}<script>
+document.getElementById('f').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const q = new URLSearchParams({ q: document.getElementById('q').value, limit: 24 });
+  const cls = document.getElementById('cls').value, mid = document.getElementById('mission').value;
+  if (cls) q.set('object_class', cls); if (mid) q.set('mission_id', mid);
+  const meta = document.getElementById('meta'), box = document.getElementById('results');
+  try {
+    const r = await api(`/api/v1/search?${q}`);
+    meta.textContent = `${r.results.length} shown of ${r.total_candidates} candidate frames${r.degraded ? ' · vector search unavailable (words + objects only)' : ''}`;
+    box.replaceChildren(...r.results.map(f => el('div', { class: 'card result' },
+      el('div', { class: 'thumb' }, f.image_url ? el('img', { src: f.image_url, alt: f.caption, loading: 'lazy' }) : 'text frame'),
+      el('div', { class: 'row' }, el('b', {}, `${dt(f.ts)} · ${f.zone_name}`), el('span', { class: 'spacer' }),
+        el('a', { href: `/missions/${f.mission_id}` }, `#${f.mission_id}/${f.frame_no}`)),
+      el('div', {}, f.caption), el('div', { class: 'chips' }, f.objects.map(o => el('span', { class: `chip ${o.object_class}` }, o.label))),
+      el('div', { class: 'matched' }, `matched by ${f.matched_by.join(' + ')} · score ${f.score}`))));
+  } catch (err) { meta.textContent = err.message; meta.className = 'err'; }
+});
+</script>{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Mission {{ mission.id }} · Drone Security{% endblock %}
+{% block content %}
+<div class="top">
+  <div><h1>{{ mission.name }}</h1>
+    <div class="sub">Mission #{{ mission.id }} · {{ mission.drone_id }} · {{ mission.source }} · replay {{ mission.replay_speed }}x</div></div>
+  <div class="row"><span id="status" class="pill dot s-{{ mission.status }}">{{ mission.status }}</span>
+    <a class="btn ghost" href="/chat?mission_id={{ mission.id }}">Ask about this patrol</a></div>
+</div>
+<div class="grid cols-2">
+  <div class="grid">
+    <section class="card">
+      <div class="camera" id="camera">
+        <div class="empty" id="cam-empty">Waiting for the first frame…</div>
+        <img id="cam-img" alt="" hidden><canvas id="cam-boxes"></canvas>
+        <div class="hud"><span id="hud-left">-</span><span id="hud-right">-</span></div>
+        <div class="caption" id="cam-caption" hidden><div id="cap-text"></div><div class="chips" id="cap-chips"></div></div>
+      </div>
+      <div class="gauges" style="margin-top:12px">
+        <div class="gauge"><small>Battery</small><b id="g-batt">-</b><div class="bar"><i id="g-batt-bar"></i></div></div>
+        <div class="gauge"><small>Altitude</small><b id="g-alt">-</b></div>
+        <div class="gauge"><small>Link</small><b id="g-link">-</b></div>
+        <div class="gauge"><small>GPS · zone</small><b id="g-gps">-</b><div class="sub" id="g-zone"></div></div>
+      </div>
+    </section>
+    <section class="card"><h2>Event log</h2><div class="log" id="log"></div></section>
+  </div>
+  <div class="grid">
+    <section class="card"><div class="row"><h2>Alerts</h2><span class="spacer"></span><span class="sub" id="alert-count">0</span></div>
+      <div class="feed" id="alerts"><div class="sub" id="no-alerts">No alerts yet.</div></div></section>
+    <section class="card"><h2>Property map</h2>
+      <svg class="map" viewBox="0 0 {{ map.width }} {{ map.height }}" id="map">
+        {% for z in map.zones %}<polygon id="zone-{{ z.id }}" points="{{ z.points }}" class="{{ 'restricted' if z.restricted }}"><title>{{ z.name }}</title></polygon>
+        <text x="{{ z.cx }}" y="{{ z.cy }}">{{ z.name }}</text>{% endfor %}
+        <circle id="drone" class="drone" r="6" cx="-20" cy="-20"></circle>
+      </svg></section>
+    <section class="card"><div class="row"><h2>Patrol summary</h2><span class="spacer"></span>
+      <button class="btn ghost" id="build-sum">Build summaries</button></div>
+      <div id="sum-one" class="summary one"></div><p id="sum-mission" class="summary sub"></p></section>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>window.MISSION_ID = {{ mission.id }}; window.MAP = {{ map.transform | tojson }};</script>
+<script src="/static/live.js"></script>
+{% endblock %}

@@ -2,9 +2,11 @@
 
 from contextlib import asynccontextmanager
 from datetime import timedelta
+from pathlib import Path
 
 from fastapi import APIRouter, FastAPI
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
 from agent.controller import AgentRestController
@@ -20,6 +22,7 @@ from common.site import load_site
 from context.controller import SummaryRestController
 from context.db_models import SummaryModelService
 from context.manager import SummaryServiceManager
+from dashboard.controller import DashboardController
 from database.manager import DatabaseServiceManager
 from events.db_models import EventModelService
 from frames.controller import FrameRestController
@@ -137,6 +140,11 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None) -
     router = APIRouter(prefix="/api/v1")
     container.register(router)
     app.include_router(router)
+
+    ui = APIRouter()
+    DashboardController(container, Path("scenarios")).prepare(ui)
+    app.include_router(ui)
+    app.mount("/static", StaticFiles(directory=str(Path(__file__).parent / "dashboard" / "static")), name="static")
     return app
 
 

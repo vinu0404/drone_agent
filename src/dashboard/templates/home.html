@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="top"><div><h1>Patrol missions</h1><div class="sub">Start a patrol replay and watch alerts arrive live.</div></div></div>
+<div class="grid cols-2">
+  <section class="card">
+    <h2>Start a mission</h2>
+    <form id="start-form" class="grid">
+      <div class="row">
+        <label>Name <input name="name" value="Day and night patrol" required maxlength="100"></label>
+        <label>Drone <input name="drone_id" value="drone-1" required pattern="[A-Za-z0-9_.-]+"></label>
+        <label>Date <input name="start_date" type="date" value="2026-11-30"></label>
+        <label>Replay speed <select name="replay_speed">
+          <option value="0">Instant</option><option value="60" selected>60x (1 min/s)</option>
+          <option value="300">300x</option><option value="1">Real time</option></select></label>
+      </div>
+      <div class="row">
+        <label>Text scenario <select id="scenario-pick"><option value="">Paste below…</option>
+          {% for s in scenarios %}<option {{ 'selected' if loop.first }}>{{ s }}</option>{% endfor %}</select></label>
+        {% if bundles %}<label>or processed video <select id="bundle-pick"><option value="">-</option>
+          {% for b in bundles %}<option>{{ b }}</option>{% endfor %}</select></label>{% endif %}
+      </div>
+      <textarea name="scenario_text" id="scenario-text" placeholder="Time: 23:58, Location: Main Gate&#10;Frame 1: Person in a black hoodie standing at the main gate"></textarea>
+      <div class="row"><button class="btn" type="submit">Start patrol</button><span id="start-msg" class="sub"></span></div>
+    </form>
+  </section>
+  <section class="card">
+    <h2>Recent missions</h2>
+    <table>
+      <thead><tr><th>#</th><th>Name</th><th>Status</th><th>Frames</th><th></th></tr></thead>
+      <tbody>
+      {% for m in missions %}
+        <tr><td class="mono">{{ m.id }}</td><td>{{ m.name }}<div class="sub">{{ m.drone_id }} · {{ m.source }}</div></td>
+          <td><span class="pill dot s-{{ m.status }}">{{ m.status }}</span></td><td>{{ m.frame_count }}</td>
+          <td><a href="/missions/{{ m.id }}">Open →</a></td></tr>
+      {% else %}
+        <tr><td colspan="5" class="sub">No missions yet. Start one on the left.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+const pick = document.getElementById('scenario-pick'), text = document.getElementById('scenario-text');
+async function loadScenario() { if (!pick.value) return; const r = await api(`/scenarios/${encodeURIComponent(pick.value)}`); text.value = r.text; }
+pick.addEventListener('change', loadScenario); loadScenario();
+document.getElementById('start-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target), msg = document.getElementById('start-msg'), bundle = document.getElementById('bundle-pick');
+  const btn = e.target.querySelector('button'); btn.disabled = true; msg.textContent = 'Starting…';
+  try {
+    let m;
+    if (bundle && bundle.value) {
+      m = await api('/api/v1/missions/video', {method: 'POST', body: {name: f.get('name'), drone_id: f.get('drone_id'),
+        bundle_dir: `bundles/${bundle.value}`, start_time: `${f.get('start_date')}T23:50:00+05:30`, replay_speed: Number(f.get('replay_speed'))}});
+    } else {
+      m = await api('/api/v1/missions', {method: 'POST', body: {name: f.get('name'), drone_id: f.get('drone_id'),
+        scenario_text: f.get('scenario_text'), start_date: f.get('start_date') || null, replay_speed: Number(f.get('replay_speed'))}});
+    }
+    location.href = `/missions/${m.id}`;
+  } catch (err) { msg.textContent = err.message; msg.className = 'err'; btn.disabled = false; }
+});
+</script>{% endblock %}

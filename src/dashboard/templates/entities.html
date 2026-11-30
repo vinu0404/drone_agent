@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="top"><div><h1>People &amp; vehicles</h1><div class="sub">Identities re-identified across visits. Repeat visitors first.</div></div>
+  <div class="row"><select id="cls"><option value="">All</option><option>vehicle</option><option>person</option></select>
+    <label class="row" style="display:flex"><input type="checkbox" id="repeat"> repeat visitors only</label></div></div>
+<div class="grid cols-3" id="cards"></div>
+{% endblock %}
+{% block scripts %}<script>
+async function load() {
+  const q = new URLSearchParams({ page_size: 60 }); const cls = document.getElementById('cls').value;
+  if (cls) q.set('object_class', cls); if (document.getElementById('repeat').checked) q.set('min_visits', 2);
+  const r = await api(`/api/v1/entities?${q}`);
+  const cards = await Promise.all(r.items.map(async e => {
+    const d = await api(`/api/v1/entities/${e.id}`);
+    return el('section', { class: 'card' }, el('div', { class: 'row' }, el('b', {}, e.label), el('span', { class: 'spacer' }),
+      el('span', { class: 'pill' }, `${e.visit_count} visit${e.visit_count > 1 ? 's' : ''}`)),
+      el('div', { class: 'sub' }, `${e.object_class} · first ${dt(e.first_seen)} · last ${dt(e.last_seen)}`),
+      el('table', { style: 'margin-top:8px' }, el('tbody', {}, d.visits.map(v => el('tr', {},
+        el('td', { class: 'mono' }, `${dt(v.first_seen)}–${hhmm(v.last_seen)}`),
+        el('td', {}, `${(v.first_zone || '').replace('_', ' ')}${v.last_zone && v.last_zone !== v.first_zone ? ' → ' + v.last_zone.replace('_', ' ') : ''}`),
+        el('td', {}, v.best_frame_id ? el('a', { href: `/api/v1/frames/${v.best_frame_id}`, target: '_blank' }, 'frame') : ''))))));
+  }));
+  document.getElementById('cards').replaceChildren(...(cards.length ? cards : [el('div', { class: 'sub' }, 'No identities yet.')]));
+}
+document.getElementById('cls').onchange = load; document.getElementById('repeat').onchange = load; load();
+</script>{% endblock %}
