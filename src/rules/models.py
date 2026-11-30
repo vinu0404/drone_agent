@@ -24,6 +24,12 @@ class _ObjectRule(_RuleBase):
     classes: list[ClassName] = Field(min_length=1)
     zones: list[str] | Literal["*"] = "*"
 
+    @field_validator("zones", mode="before")
+    @classmethod
+    def _wildcard(cls, v):
+        # LLM drafts often write ["*"]; treat it as the "*" wildcard.
+        return "*" if isinstance(v, list) and "*" in v else v
+
 
 class DwellRule(_ObjectRule):
     """Loitering: an object stays in one zone for at least min_seconds."""

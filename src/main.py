@@ -7,6 +7,9 @@ from fastapi import APIRouter, FastAPI
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
+from agent.controller import AgentRestController
+from agent.manager import AgentServiceManager
+from agent.tools import build_tools
 from alerts.controller import AlertRestController
 from alerts.db_models import AlertModelService
 from alerts.manager import AlertServiceManager
@@ -14,6 +17,9 @@ from common.config import Settings, get_settings
 from common.errors import error_body, register_error_handlers
 from common.logger import CorrelationIdMiddleware, configure_logging, logger
 from common.site import load_site
+from context.controller import SummaryRestController
+from context.db_models import SummaryModelService
+from context.manager import SummaryServiceManager
 from database.manager import DatabaseServiceManager
 from events.db_models import EventModelService
 from frames.controller import FrameRestController
@@ -27,7 +33,9 @@ from pipeline.bus import EventBus
 from pipeline.controller import StreamRestController
 from pipeline.runner import EmbeddingIndexer, MissionRunner
 from pipeline.unit_of_work import FrameWriter
+from rules.controller import RuleRestController
 from rules.engine import load_rules
+from rules.generator import RuleGenerator
 from search.controller import SearchRestController
 from search.manager import SearchServiceManager
 from telemetry.db_models import TelemetryModelService
@@ -39,12 +47,12 @@ from tracking.manager import EntityServiceManager
 class AppContainer:
     """Builds every service once. Nothing here is a global: tests build their own."""
 
-    def __init__(self, settings: Settings):
+    def __init__(self, settings: Settings, llm: LLMClient | None = None):
         self.settings = settings
         self.site = load_site(settings.site_config_path)
         self.ruleset = load_rules(settings.rules_path)  # fail fast on a bad rules file
         self.db = DatabaseServiceManager(settings.database_url, settings.db_pool_size, settings.db_connect_timeout_s)
-        self.llm = LLMClient(settings)
+        self.llm = llm or LLMClient(settings)  # tests pass a fake
         self.bus = EventBus()
 
         self.mission_db = MissionModelService(self.db)
@@ -65,6 +73,13 @@ class AppContainer:
         self.frames = FrameServiceManager(self.frame_db, self.site, settings.data_dir)
         self.search = SearchServiceManager(self.frame_db, self.frames, self.llm, self.site)
         self.entities = EntityServiceManager(self.tracking_db)
+        self.summaries = SummaryServiceManager(SummaryModelService(self.db), self.event_db, self.alert_db,
+                                               self.missions, self.llm, self.site, settings.summary_window_s)
+        self.rule_generator = RuleGenerator(self.llm, self.site)
+        tools = build_tools(site=self.site, missions=self.missions, frames=self.frames, frame_db=self.frame_db,
+                            search=self.search, alerts=self.alerts, entities=self.entities, summaries=self.summaries,
+                            telemetry=self.telemetry_db, llm=self.llm, max_rows=settings.agent_tool_result_limit)
+        self.agent = AgentServiceManager(settings, self.site, tools, self.frame_db, self.alert_db, self.missions)
 
     def register(self, router: APIRouter) -> None:
         MissionRestController(self.missions).prepare(router)
@@ -73,6 +88,9 @@ class AppContainer:
         SearchRestController(self.search).prepare(router)
         EntityRestController(self.entities).prepare(router)
         StreamRestController(self.bus).prepare(router)
+        SummaryRestController(self.summaries).prepare(router)
+        RuleRestController(self.rule_generator, lambda: self.ruleset).prepare(router)
+        AgentRestController(self.agent).prepare(router)
 
     def db_ok(self) -> bool:
         try:
@@ -84,19 +102,21 @@ class AppContainer:
             return False
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, llm: LLMClient | None = None) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(settings.log_level, settings.log_format)
-    container = AppContainer(settings)
+    container = AppContainer(settings, llm)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         interrupted = container.mission_db.mark_interrupted_runs_failed()
         if interrupted:
             logger.warning("Marked %s interrupted missions as failed", interrupted)
+        container.agent.start()
         logger.info("Drone Security Analyst Agent ready (site: %s, %s rules)", container.site.name, len(container.ruleset.rules))
         yield
         await container.runner.shutdown()
+        container.agent.stop()
         container.db.dispose()
 
     app = FastAPI(title="Drone Security Analyst Agent", version="1.0.0", lifespan=lifespan)

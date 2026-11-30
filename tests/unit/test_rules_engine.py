@@ -97,3 +97,18 @@ def test_duplicate_rule_ids_rejected():
         parse_rules_yaml(
             "rules:\n- {id: x1, type: geofence, message: a}\n- {id: x1, type: geofence, message: b}"
         )
+
+
+def test_summary_checker(site):
+    from context.checker import check_summary
+
+    src = "- Blue Ford F150 moved from main gate to parking lot, 09:06.\n- White van spotted at parking lot, 09:06."
+    assert check_summary("The blue Ford F150 drove from the main gate to the parking lot at 09:06.", src, site) == []
+    problems = check_summary("A red motorcycle waited at the fuel depot.", src, site)
+    assert any("fuel depot" in p for p in problems) and any("motorcycle" in p for p in problems)
+    assert check_summary("No people were seen.", src, site) == []
+
+
+def test_wildcard_zone_list_normalised():
+    rs = parse_rules_yaml("rules:\n- {id: n1, type: zone_entry, classes: [person], zones: ['*'], message: '{subject}, {time}.'}")
+    assert rs.rules[0].zones == "*"

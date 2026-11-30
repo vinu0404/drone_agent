@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from sqlalchemy import ARRAY, Boolean, CheckConstraint, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, select
+from sqlalchemy import ARRAY, Boolean, CheckConstraint, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func, select
 from sqlalchemy.orm import Mapped, mapped_column
 
 from database.manager import Base, DatabaseServiceManager, TimestampMixin
@@ -40,6 +40,15 @@ class SummaryModelService:
             if level:
                 q = q.where(Summary.level == level)
             return list(session.scalars(q.order_by(Summary.start_ts, Summary.id).offset(offset).limit(limit)).all())
+
+    def page_for_mission(self, mission_id: int, level: str | None, offset: int, limit: int) -> tuple[list[Summary], int]:
+        with self.db_service.get_custom_db_contxt_session(self.db_service.engine) as session:
+            q = select(Summary).where(Summary.mission_id == mission_id)
+            if level:
+                q = q.where(Summary.level == level)
+            total = session.scalar(select(func.count()).select_from(q.subquery()))
+            rows = session.scalars(q.order_by(Summary.start_ts, Summary.id).offset(offset).limit(limit)).all()
+            return list(rows), int(total or 0)
 
     def existing_starts(self, mission_id: int, level: str) -> set[datetime]:
         with self.db_service.get_custom_db_contxt_session(self.db_service.engine) as session:

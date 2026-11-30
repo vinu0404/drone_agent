@@ -56,6 +56,15 @@ class EventModelService:
             ).one()
             return row[0], row[1]
 
+    def by_ids(self, ids: list[int]) -> list[Event]:
+        if not ids:
+            return []
+        with self.db_service.get_custom_db_contxt_session(self.db_service.engine) as session:
+            out: list[Event] = []
+            for i in range(0, len(ids), 5000):  # keep IN lists bounded
+                out += session.scalars(select(Event).where(Event.id.in_(ids[i : i + 5000]))).all()
+            return out
+
     def existing_ids(self, ids: list[int]) -> set[int]:
         if not ids:
             return set()

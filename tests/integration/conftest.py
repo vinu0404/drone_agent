@@ -75,3 +75,33 @@ def run_scenario(client):
         assert m["status"] == "completed", m
         return m
     return _run
+
+
+@pytest.fixture
+def fake_llm():
+    from tests.fakes import FakeLLM
+
+    return FakeLLM()
+
+
+@pytest.fixture
+def client_with_llm(settings, clean_db, fake_llm):
+    from main import create_app
+
+    app = create_app(settings, llm=fake_llm)
+    with TestClient(app) as c:
+        c.fake_llm = fake_llm
+        yield c
+
+
+@pytest.fixture
+def run_scenario_llm(client_with_llm):
+    def _run(path: str) -> dict:
+        scenario = (ROOT / path).read_text()
+        r = client_with_llm.post("/api/v1/missions", json={"name": "t", "drone_id": "drone-1", "scenario_text": scenario,
+                                                           "start_date": "2026-11-30", "replay_speed": 0})
+        assert r.status_code == 202, r.text
+        m = wait_for_mission(client_with_llm, r.json()["id"])
+        assert m["status"] == "completed", m
+        return m
+    return _run
