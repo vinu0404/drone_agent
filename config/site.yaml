@@ -1,0 +1,49 @@
+# The monitored property. Coordinates are (lat, lon); the layout is simulated.
+# Zones are checked in order, so the restricted area comes before the zones around it.
+name: Riverside Logistics Yard
+timezone: Asia/Kolkata
+max_altitude_m: 120
+dock_zone: dock
+
+geofence:
+  - [12.97000, 77.59000]
+  - [12.97000, 77.59600]
+  - [12.97500, 77.59600]
+  - [12.97500, 77.59000]
+
+zones:
+  - id: restricted_area
+    name: fuel depot
+    restricted: true
+    aliases: [restricted area, restricted zone, fuel store, depot]
+    polygon: [[12.97400, 77.59450], [12.97400, 77.59550], [12.97480, 77.59550], [12.97480, 77.59450]]
+
+  - id: main_gate
+    name: main gate
+    aliases: [gate, front gate, entrance, entry gate]
+    polygon: [[12.97000, 77.59000], [12.97000, 77.59150], [12.97100, 77.59150], [12.97100, 77.59000]]
+
+  - id: parking
+    name: parking lot
+    aliases: [parking, car park, parking area, lot]
+    polygon: [[12.97100, 77.59000], [12.97100, 77.59250], [12.97250, 77.59250], [12.97250, 77.59000]]
+
+  - id: garage
+    name: garage
+    aliases: [garage door, loading bay, garage entrance]
+    polygon: [[12.97250, 77.59000], [12.97250, 77.59200], [12.97350, 77.59200], [12.97350, 77.59000]]
+
+  - id: warehouse
+    name: warehouse
+    aliases: [warehouse door, storage building]
+    polygon: [[12.97250, 77.59200], [12.97250, 77.59450], [12.97400, 77.59450], [12.97400, 77.59200]]
+
+  - id: perimeter
+    name: perimeter fence
+    aliases: [perimeter, fence, fence line, back fence, boundary]
+    polygon: [[12.97400, 77.59000], [12.97400, 77.59450], [12.97500, 77.59450], [12.97500, 77.59000]]
+
+  - id: dock
+    name: drone dock
+    aliases: [dock, base, home]
+    polygon: [[12.97100, 77.59400], [12.97100, 77.59600], [12.97250, 77.59600], [12.97250, 77.59400]]

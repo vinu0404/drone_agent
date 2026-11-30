@@ -1,0 +1,123 @@
+"""FastAPI entry point: wiring (constructor injection), lifespan, health checks."""
+
+from contextlib import asynccontextmanager
+from datetime import timedelta
+
+from fastapi import APIRouter, FastAPI
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
+
+from alerts.controller import AlertRestController
+from alerts.db_models import AlertModelService
+from alerts.manager import AlertServiceManager
+from common.config import Settings, get_settings
+from common.errors import error_body, register_error_handlers
+from common.logger import CorrelationIdMiddleware, configure_logging, logger
+from common.site import load_site
+from database.manager import DatabaseServiceManager
+from events.db_models import EventModelService
+from frames.controller import FrameRestController
+from frames.db_models import FrameModelService
+from frames.manager import FrameServiceManager
+from llm.client import LLMClient
+from missions.controller import MissionRestController
+from missions.db_models import MissionModelService
+from missions.manager import MissionServiceManager
+from pipeline.bus import EventBus
+from pipeline.controller import StreamRestController
+from pipeline.runner import EmbeddingIndexer, MissionRunner
+from pipeline.unit_of_work import FrameWriter
+from rules.engine import load_rules
+from search.controller import SearchRestController
+from search.manager import SearchServiceManager
+from telemetry.db_models import TelemetryModelService
+from tracking.controller import EntityRestController
+from tracking.db_models import TrackingModelService
+from tracking.manager import EntityServiceManager
+
+
+class AppContainer:
+    """Builds every service once. Nothing here is a global: tests build their own."""
+
+    def __init__(self, settings: Settings):
+        self.settings = settings
+        self.site = load_site(settings.site_config_path)
+        self.ruleset = load_rules(settings.rules_path)  # fail fast on a bad rules file
+        self.db = DatabaseServiceManager(settings.database_url, settings.db_pool_size, settings.db_connect_timeout_s)
+        self.llm = LLMClient(settings)
+        self.bus = EventBus()
+
+        self.mission_db = MissionModelService(self.db)
+        self.event_db = EventModelService(self.db)
+        self.frame_db = FrameModelService(self.db)
+        self.alert_db = AlertModelService(self.db)
+        self.tracking_db = TrackingModelService(self.db)
+        self.telemetry_db = TelemetryModelService(self.db)
+
+        self.writer = FrameWriter(self.db, self.site)
+        self.indexer = EmbeddingIndexer(self.frame_db, self.llm, settings.embed_batch_size)
+        self.runner = MissionRunner(self.writer, self.mission_db, self.indexer, self.bus, self.site,
+                                    timedelta(seconds=settings.text_track_max_gap_s))
+
+        self.missions = MissionServiceManager(self.mission_db, self.event_db, self.runner, self.site,
+                                              lambda: self.ruleset, settings.data_dir)
+        self.alerts = AlertServiceManager(self.alert_db)
+        self.frames = FrameServiceManager(self.frame_db, self.site, settings.data_dir)
+        self.search = SearchServiceManager(self.frame_db, self.frames, self.llm, self.site)
+        self.entities = EntityServiceManager(self.tracking_db)
+
+    def register(self, router: APIRouter) -> None:
+        MissionRestController(self.missions).prepare(router)
+        AlertRestController(self.alerts).prepare(router)
+        FrameRestController(self.frames).prepare(router)
+        SearchRestController(self.search).prepare(router)
+        EntityRestController(self.entities).prepare(router)
+        StreamRestController(self.bus).prepare(router)
+
+    def db_ok(self) -> bool:
+        try:
+            with self.db.postgres_db_service().engine.connect() as conn:
+                conn.execute(text("SELECT 1"))
+            return True
+        except Exception:
+            logger.warning("Readiness check: database unreachable", exc_info=True)
+            return False
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
+    configure_logging(settings.log_level, settings.log_format)
+    container = AppContainer(settings)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        interrupted = container.mission_db.mark_interrupted_runs_failed()
+        if interrupted:
+            logger.warning("Marked %s interrupted missions as failed", interrupted)
+        logger.info("Drone Security Analyst Agent ready (site: %s, %s rules)", container.site.name, len(container.ruleset.rules))
+        yield
+        await container.runner.shutdown()
+        container.db.dispose()
+
+    app = FastAPI(title="Drone Security Analyst Agent", version="1.0.0", lifespan=lifespan)
+    app.state.container = container
+    app.add_middleware(CorrelationIdMiddleware)
+    register_error_handlers(app)
+
+    @app.get("/health", tags=["health"])
+    def health():
+        return {"status": "ok"}
+
+    @app.get("/ready", tags=["health"])
+    def ready():
+        if not container.db_ok():
+            return JSONResponse(status_code=503, content=error_body("Database unreachable", "NOT_READY"))
+        return {"status": "ready", "db": "ok"}
+
+    router = APIRouter(prefix="/api/v1")
+    container.register(router)
+    app.include_router(router)
+    return app
+
+
+app = create_app()

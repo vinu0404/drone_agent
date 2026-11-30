@@ -1,0 +1,7 @@
+.git
+.env
+*.pdf
+data/raw
+data/bundles
+**/__pycache__
+.pytest_cache

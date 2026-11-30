@@ -1,0 +1,43 @@
+# Riverside Logistics Yard: one day of patrols (text-simulated frames and telemetry).
+# Expected alerts are listed in tests/integration/test_scenario_end_to_end.py.
+Date: 2026-11-30
+
+# --- Morning patrol -------------------------------------------------------------------
+Time: 09:00, Location: Dock, Altitude: 0, Battery: 100, GPS: ok, Link: -50
+Frame 1: Drone docked, no activity
+Time: 09:05, Location: Main Gate, Altitude: 40, Battery: 97, Link: -58
+Frame 2: Blue Ford F150 pickup truck entering through the main gate
+Time: 09:06, Location: Parking, Altitude: 40, Battery: 96, Link: -60
+Frame 3: Blue Ford F150 parked in the parking lot next to a white van
+Time: 09:08, Location: Warehouse, Altitude: 45, Battery: 95, Link: -61
+Frame 4: Two workers in orange vests unloading boxes at the warehouse door
+Time: 09:15, Location: Dock, Altitude: 0, Battery: 92, Link: -50
+Frame 5: Drone docked, no activity
+
+# --- Midday patrol: restricted area -------------------------------------------------
+Time: 12:00, Location: Garage, Altitude: 40, Battery: 100, Link: -55
+Frame 6: Red Toyota Hilux spotted at the garage
+Time: 12:10, Location: Restricted Area, Altitude: 35, Battery: 97, Link: -62
+Frame 7: Man in a grey jacket walking inside the fuel depot
+Time: 12:20, Location: Dock, Altitude: 0, Battery: 94, Link: -50
+Frame 8: Drone docked, no activity
+
+# --- Afternoon: the blue F150 comes back -------------------------------------------
+Time: 14:40, Location: Main Gate, Altitude: 40, Battery: 99, Link: -57
+Frame 9: Blue Ford F150 pickup truck arriving at the main gate again
+Time: 14:50, Location: Dock, Altitude: 0, Battery: 96, Link: -50
+Frame 10: Drone docked, no activity
+
+# --- Night patrol: loitering at the gate across midnight, then a low battery ----------
+Time: 23:55, Location: Dock, Altitude: 0, Battery: 40, Link: -50
+Frame 11: Drone docked, no activity
+Time: 23:58, Location: Main Gate, Altitude: 40, Battery: 30, Link: -70
+Frame 12: Person in a black hoodie standing at the main gate
+Time: 00:00, Location: Main Gate, Altitude: 40, Battery: 25, Link: -78
+Frame 13: Person in a black hoodie still standing at the main gate, looking around
+Time: 00:01, Location: Main Gate, Altitude: 40, Battery: 22, Link: -85
+Frame 14: Person in a black hoodie loitering at the main gate
+Time: 00:03, Location: Perimeter, Altitude: 50, Battery: 19, Link: -93
+Frame 15: Fence line clear, no people
+Time: 00:05, Location: Dock, Altitude: 0, Battery: 18, Link: -50
+Frame 16: Drone docked, no activity

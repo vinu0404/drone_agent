@@ -1,0 +1,85 @@
+# Alert rules (validated by src/rules/models.py).
+# The plain-English source is config/security_policy.md; POST /api/v1/rules/generate drafts
+# rules from it with the LLM for human review (never applied automatically).
+# Message fields: {subject} {zone} {time} {value} {count} {count_word}
+rules:
+  - id: loitering
+    type: dwell
+    description: A person stays in one zone for 3 minutes or more.
+    classes: [person]
+    zones: [main_gate, perimeter, garage, warehouse, restricted_area]
+    min_seconds: 180
+    severity: high
+    message: "{subject} loitering at {zone}, {time}."
+
+  - id: restricted_zone_entry
+    type: zone_entry
+    description: Any person or vehicle in a restricted zone.
+    classes: [person, vehicle]
+    zones: [restricted]
+    severity: critical
+    cooldown_s: 600
+    message: "{subject} entered restricted {zone}, {time}."
+
+  - id: night_activity
+    type: time_window
+    description: Any person or vehicle on the property between 00:00 and 05:00.
+    classes: [person, vehicle]
+    zones: "*"
+    start: "00:00"
+    end: "05:00"
+    severity: high
+    cooldown_s: 1800
+    message: "{subject} detected at {zone} at night, {time}."
+
+  - id: repeated_vehicle
+    type: repeat_visits
+    description: The same vehicle visits the property two or more times within 24 hours.
+    classes: [vehicle]
+    min_visits: 2
+    window_hours: 24
+    severity: medium
+    cooldown_s: 3600
+    message: "{subject} entered {count_word} today, now at {zone}, {time}."
+
+  - id: low_battery
+    type: telemetry_threshold
+    description: Drone battery below 20 percent.
+    field: battery_pct
+    op: "<"
+    value: 20
+    severity: high
+    message: "Drone battery low ({value}%) at {zone}, {time}."
+
+  - id: altitude_limit
+    type: telemetry_threshold
+    description: Drone above the 120 m legal ceiling.
+    field: alt_m
+    op: ">"
+    value: 120
+    severity: high
+    message: "Drone above altitude limit ({value} m) at {zone}, {time}."
+
+  - id: gps_lost
+    type: telemetry_threshold
+    description: GPS fix lost.
+    field: gps_fix
+    op: "=="
+    value: false
+    severity: critical
+    message: "Drone GPS lost at {zone}, {time}."
+
+  - id: link_weak
+    type: telemetry_threshold
+    description: Control link weaker than -90 dBm.
+    field: link_rssi_dbm
+    op: "<"
+    value: -90
+    severity: high
+    message: "Drone control link weak ({value} dBm) at {zone}, {time}."
+
+  - id: geofence_breach
+    type: geofence
+    description: Drone outside the property geofence.
+    severity: critical
+    message: "Drone outside geofence at {value}, {time}."
