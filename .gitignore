@@ -228,3 +228,6 @@ bundles.tgz
 vllm.log
 *.pth
 demo/out/
+
+# Assignment brief (confidential, never committed)
+FlytBase*.pdf
