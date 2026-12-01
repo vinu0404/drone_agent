@@ -9,7 +9,8 @@ if [[ ! -f .venv-gpu/.installed ]]; then
   # uv: fast installs and doesn't need the OS python3-venv package (missing on Lightning images)
   command -v uv >/dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh
   export PATH="$HOME/.local/bin:$PATH"
-  uv venv .venv-gpu --python 3.12
+  # uv-managed Python ships headers (Python.h) that Triton needs to compile kernels; the OS python lacks them
+  uv venv .venv-gpu --python 3.12 --python-preference only-managed
   source .venv-gpu/bin/activate
   uv pip install -r vision/requirements-gpu.txt
   uv pip freeze > vision/requirements-gpu.lock   # pin what actually got installed
