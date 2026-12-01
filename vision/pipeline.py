@@ -75,6 +75,8 @@ def main() -> None:
     ap.add_argument("--max-side", type=int, default=1280)
     ap.add_argument("--det-threshold", type=float, default=0.4)
     ap.add_argument("--detector", choices=["rfdetr-m", "yolo26-s"], default="rfdetr-m")
+    ap.add_argument("--tile", type=int, default=0,
+                    help="detect on overlapping tiles of this size (px) for small/distant objects; 0 = whole frame")
     ap.add_argument("--vlm-url", default="http://localhost:8001/v1", help="OpenAI-compatible base URL (vLLM)")
     ap.add_argument("--vlm-model", default="Qwen/Qwen3-VL-4B-Instruct")
     ap.add_argument("--vlm-api-key", default="not-needed")
@@ -92,6 +94,18 @@ def main() -> None:
     (out / "keyframes").mkdir(parents=True, exist_ok=True)
     (out / "crops").mkdir(exist_ok=True)
     detect = _load_detector(args.detector, args.det_threshold)
+    if args.tile:
+        import numpy as np
+        import supervision as sv
+
+        whole = detect
+        slicer = sv.InferenceSlicer(callback=whole, slice_wh=args.tile, overlap_wh=args.tile // 5, iou_threshold=0.5)
+
+        def detect(frame):  # tiles upscale small objects relative to the detector input; NMS merges seams
+            dets = slicer(frame)
+            if "class_name" not in dets.data:
+                dets.data["class_name"] = np.array([], dtype=str)
+            return dets
     tracker = sv.ByteTrack(frame_rate=int(round(args.fps)))
     gate = KeyframeGate()
     vlm = VLMDescriber(args.vlm_url, args.vlm_model, args.vlm_api_key)
@@ -213,7 +227,7 @@ def _load_detector(name: str, threshold: float):
             model.optimize_for_inference()
 
         def detect(frame):
-            dets = model.predict(frame[:, :, ::-1].copy(), threshold=threshold)  # RF-DETR expects RGB
+            dets = model.predict(frame[:, :, ::-1].copy(), threshold=threshold, include_source_image=False)  # RF-DETR expects RGB
             dets.data["class_name"] = np.array([COCO_CLASSES.get(int(c), "other") for c in dets.class_id])
             return dets
         return detect

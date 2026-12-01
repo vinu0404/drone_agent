@@ -1,0 +1,12 @@
+{
+  "clip": "truck_gate_720p.mp4",
+  "zone": "main_gate",
+  "fps_sampled": 2.0,
+  "start_s": 0.0,
+  "end_s": 14.0,
+  "detector": "rfdetr-m",
+  "vlm_model": "Qwen/Qwen3-VL-4B-Instruct",
+  "embed_model": "google/siglip2-base-patch16-224",
+  "source_url": "https://www.pexels.com/video/aerial-view-of-truck-loading-at-warehouse-39966867",
+  "credit": "Michael Rocha Mendez, Pexels (Pexels licence)"
+}

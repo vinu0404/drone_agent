@@ -1,0 +1,18 @@
+{
+  "frames": 150,
+  "keyframes": 45,
+  "vlm_calls": 45,
+  "vlm_invalid": 1,
+  "objects_described": 70,
+  "object_sightings": 232,
+  "detect_s": 6.37597129400001,
+  "vlm_s": 298.97543668900107,
+  "embed_s": 4.041323450000164,
+  "vlm_input_tokens": 44591,
+  "vlm_output_tokens": 7169,
+  "wall_s": 312.72,
+  "tracks": 71,
+  "sampled_fps_throughput": 0.48,
+  "vlm_calls_saved_vs_every_frame": 105,
+  "gpu": "NVIDIA L4"
+}

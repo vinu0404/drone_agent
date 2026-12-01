@@ -1,0 +1,12 @@
+{
+  "clip": "man_walking_720p.mp4",
+  "zone": "perimeter",
+  "fps_sampled": 2.0,
+  "start_s": 0.0,
+  "end_s": 60.0,
+  "detector": "rfdetr-m",
+  "vlm_model": "Qwen/Qwen3-VL-4B-Instruct",
+  "embed_model": "google/siglip2-base-patch16-224",
+  "source_url": "https://pixabay.com/videos/man-walking-alone-drone-road-path-212481/",
+  "credit": "Pixabay video 212481 (Pixabay Content Licence)"
+}

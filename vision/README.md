@@ -30,6 +30,12 @@ This writes `bundles.tgz`. Unpack it into `./data` on the app machine and start 
 
 Stop the Studio when done: it bills while running.
 
+## Small or distant objects
+
+`--tile 640` runs the detector on overlapping tiles (NMS merges the seams). On Okutama at 720p it lifted person
+recall from 13.9% to 17.0%; the real gain needs full-resolution input. Score a labelled Okutama clip with
+`python vision/eval_okutama.py --bundle data/bundles/okutama_1_1_1 --labels <path to 1.1.1.txt>`.
+
 ## Why these models
 
 - **Qwen3-VL-4B**: fits an L4 with room for the detector; structured JSON output via vLLM.

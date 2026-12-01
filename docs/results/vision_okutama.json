@@ -1,0 +1,15 @@
+{
+  "clip": "okutama_1_1_1",
+  "iou_threshold": 0.3,
+  "person_boxes_in_sampled_frames": 1035,
+  "true_positives": 144,
+  "false_positives": 55,
+  "false_negatives": 891,
+  "recall": 0.139,
+  "precision": 0.724,
+  "median_height_px_detected": 42.0,
+  "median_height_px_missed": 32.0,
+  "ground_truth_people": 100,
+  "people_detected_at_least_once": 41,
+  "mean_tracker_ids_per_detected_person": 1.2
+}

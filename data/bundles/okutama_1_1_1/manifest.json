@@ -1,0 +1,12 @@
+{
+  "clip": "okutama_1_1_1_720p.mp4",
+  "zone": "warehouse",
+  "fps_sampled": 2.0,
+  "start_s": 0.0,
+  "end_s": 76.0,
+  "detector": "rfdetr-m",
+  "vlm_model": "Qwen/Qwen3-VL-4B-Instruct",
+  "embed_model": "google/siglip2-base-patch16-224",
+  "source_url": "http://okutama-action.org/ (Sample.zip, video 1.1.1)",
+  "credit": "Okutama-Action 1.1.1, Barekatain et al. (CC BY-NC-SA 3.0)"
+}
