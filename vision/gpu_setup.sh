@@ -6,11 +6,13 @@ cd "$(dirname "$0")/.."
 
 # Studio storage persists across stop/start, so install only once.
 if [[ ! -f .venv-gpu/.installed ]]; then
-  python3 -m venv .venv-gpu
+  # uv: fast installs and doesn't need the OS python3-venv package (missing on Lightning images)
+  command -v uv >/dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh
+  export PATH="$HOME/.local/bin:$PATH"
+  uv venv .venv-gpu --python 3.12
   source .venv-gpu/bin/activate
-  pip install --upgrade pip
-  pip install -r vision/requirements-gpu.txt
-  pip freeze > vision/requirements-gpu.lock   # pin what actually got installed
+  uv pip install -r vision/requirements-gpu.txt
+  uv pip freeze > vision/requirements-gpu.lock   # pin what actually got installed
   touch .venv-gpu/.installed
 else
   source .venv-gpu/bin/activate
