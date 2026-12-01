@@ -5,7 +5,7 @@ torchvision
 vllm>=0.11.0          # Qwen3-VL support needs vLLM >= 0.11
 transformers>=4.57    # SigLIP2
 rfdetr                # RF-DETR (Apache 2.0)
-supervision           # ByteTrack + detections
+supervision>=0.29,<0.31  # ByteTrack was removed from supervision in 0.31
 opencv-python-headless
 pillow
 openai
