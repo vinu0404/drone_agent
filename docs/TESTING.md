@@ -87,13 +87,28 @@ IoU ≥ 0.3, 1,035 labelled person boxes in the sampled frames:
 | 640 px tiles | 17.0% | 70.7% | 51 | 1.37 |
 | 400 px tiles | 17.5% | 65.3% | 51 | 1.31 |
 
-Honest reading:
-- At 720p the people in Okutama are ~32 px tall when missed (median 42 px when found). A COCO-trained detector
-  misses most of them; tiling helps only a little, because the information is already lost in the 720p downscale.
-- The straight-down "man walking" clip has a ~10 px person: no detections at all.
-- What would fix it: run detection on the original 4K frames (people ~3× larger) with tiles, and/or fine-tune
-  RF-DETR on aerial data (VisDrone / Okutama). Not done here; 720p was chosen to keep downloads small.
-- Vehicles and nearby people (truck clip) are detected and described correctly.
+**Follow-up at full 4K** (original Okutama video, detector only, IoU ≥ 0.3):
+
+| Setting | Recall | Precision |
+|---|---|---|
+| 4K whole frame | 14.1% | 68.9% |
+| 4K, 640 px tiles | 18.0% | 57.9% |
+| 4K, 640 px tiles, labels aligned (+18 frames) | 25.8% | 84.6% |
+| same, detection threshold 0.15 | 28.2% | 80.2% |
+
+What this showed:
+- **The sample's labels lag the video by about 18 frames (0.6 s).** Drawing labels and detections on one frame made it
+  obvious (every label box sat just behind its walking person); a sweep of offsets put the best match at +18 frames.
+  `eval_okutama.py --label-offset 18` applies it. The 720p numbers above were scored without it, so they understate recall.
+- **Resolution is not the main problem.** At 4K the people the detector misses are ~96 px tall, and the whole-frame
+  detector still finds none of four clearly visible people in a sample frame. Tiling and a lower threshold help only a little.
+- **The real cause is the viewpoint.** A COCO-trained detector has seen people from the side, not from a drone 20–30 m up
+  at a steep angle. The fix is fine-tuning RF-DETR on aerial person data (VisDrone, Okutama train split), not more pixels.
+- Vehicles and nearby people at lower altitude (truck clip) are detected and described correctly.
+- The straight-down "man walking" clip (~10 px person at 720p) gets no detections at all.
+
+Also found: ByteTrack only starts a track above its own activation threshold (+0.1), so any detection below 0.35 was
+silently dropped whatever `--det-threshold` said. The tracker threshold now follows `--det-threshold`.
 
 Fixes the real-footage run forced: VLM attributes were dropped for tracks described on their first frame
 (fixed in `vision/pipeline.py`); library changes in rfdetr 1.9, supervision 0.31 (ByteTrack removed; pinned < 0.31)

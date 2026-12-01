@@ -1,0 +1,14 @@
+{
+  "clip": "okutama 1.1.1 (original 3840x2160)",
+  "detector": "rfdetr-m, COCO weights, detector+tracker only",
+  "iou_threshold": 0.3,
+  "runs": [
+    {"setting": "4K whole frame", "label_offset_frames": 0, "det_threshold": 0.4, "recall": 0.141, "precision": 0.689},
+    {"setting": "4K tiles 640", "label_offset_frames": 0, "det_threshold": 0.4, "recall": 0.180, "precision": 0.579},
+    {"setting": "4K tiles 1024", "label_offset_frames": 0, "det_threshold": 0.4, "recall": 0.180, "precision": 0.606},
+    {"setting": "4K tiles 640", "label_offset_frames": 18, "det_threshold": 0.4, "recall": 0.258, "precision": 0.846},
+    {"setting": "4K tiles 640", "label_offset_frames": 18, "det_threshold": 0.25, "recall": 0.272, "precision": 0.820},
+    {"setting": "4K tiles 640", "label_offset_frames": 18, "det_threshold": 0.15, "recall": 0.282, "precision": 0.802}
+  ],
+  "median_height_px_missed_at_4k": 96
+}

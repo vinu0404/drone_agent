@@ -40,6 +40,8 @@ def main() -> None:
     ap.add_argument("--src-fps", type=float, default=30.0)
     ap.add_argument("--scale", type=float, default=1 / 3)
     ap.add_argument("--iou", type=float, default=0.3, help="low because people are ~10-40 px tall")
+    ap.add_argument("--label-offset", type=int, default=0,
+                    help="label frame = video frame + offset; sample 1.1.1 labels lag the video by ~18 frames")
     ap.add_argument("--out", type=Path)
     args = ap.parse_args()
 
@@ -49,7 +51,7 @@ def main() -> None:
     gt_ids, pred_ids_per_gt = set(), defaultdict(set)
     for line in (args.bundle / "observations.jsonl").read_text().splitlines():
         rec = json.loads(line)
-        frame = round(rec["t"] * args.src_fps)
+        frame = round(rec["t"] * args.src_fps) + args.label_offset
         truth = gt.get(frame, [])
         preds = [(o["track_id"], o["bbox"]) for o in rec["objects"] if o["object_class"] == "person"]
         pairs = sorted(((iou(g, p), gi, pi) for gi, (_, g) in enumerate(truth) for pi, (_, p) in enumerate(preds)),
@@ -74,6 +76,7 @@ def main() -> None:
     result = {
         "clip": args.bundle.name,
         "iou_threshold": args.iou,
+        "label_offset_frames": args.label_offset,
         "person_boxes_in_sampled_frames": tp + fn,
         "true_positives": tp, "false_positives": fp, "false_negatives": fn,
         "recall": round(tp / (tp + fn), 3) if tp + fn else None,

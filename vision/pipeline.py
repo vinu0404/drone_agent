@@ -108,7 +108,9 @@ def main() -> None:
             if "class_name" not in dets.data:
                 dets.data["class_name"] = np.array([], dtype=str)
             return dets
-    tracker = sv.ByteTrack(frame_rate=int(round(args.fps)))
+    # ByteTrack only starts tracks above its own activation threshold (+0.1); tie it to ours so
+    # --det-threshold really controls what gets through
+    tracker = sv.ByteTrack(track_activation_threshold=args.det_threshold, frame_rate=int(round(args.fps)))
     gate = KeyframeGate()
     vlm = None if args.no_vlm else VLMDescriber(args.vlm_url, args.vlm_model, args.vlm_api_key)
     zone_name = ZONE_NAMES[args.zone]

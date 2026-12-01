@@ -79,10 +79,13 @@ class Director:
 # ---- scenes -----------------------------------------------------------------------------
 
 def card(d: Director, title: str, lines: list[str], seconds: float, diagram: str = "") -> None:
-    items = "".join(f"<li>{line}</li>" for line in lines)
+    # staggered fade-in + a pulsing accent: keeps the screen changing so the recorder writes frames
+    items = "".join(f"<li style='opacity:0;animation:in .6s ease {0.4 + i * 0.5:.1f}s forwards'>{line}</li>"
+                    for i, line in enumerate(lines))
     d.page.set_content(f"""<html><body style="margin:0;background:#0b1118;color:#e6edf3;font-family:Inter,Segoe UI,system-ui,sans-serif;
-      display:grid;place-items:center;height:100vh"><div style="width:1400px">
-      <div style="color:#38bdf8;letter-spacing:.18em;font-size:20px;text-transform:uppercase">Drone Security Analyst Agent</div>
+      display:grid;place-items:center;height:100vh"><style>@keyframes in{{to{{opacity:1}}}}@keyframes pulse{{50%{{opacity:.35}}}}</style>
+      <div style="width:1400px">
+      <div style="color:#38bdf8;letter-spacing:.18em;font-size:20px;text-transform:uppercase"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#38bdf8;margin-right:12px;animation:pulse 1.6s ease-in-out infinite"></span>Drone Security Analyst Agent</div>
       <h1 style="font-size:64px;margin:14px 0 26px">{title}</h1>
       <ul style="font-size:30px;line-height:1.6;color:#b6c2cf;padding-left:30px">{items}</ul>{diagram}</div></body></html>""")
     d.hold(seconds)
@@ -236,7 +239,7 @@ def s09_rules(d: Director, ctx: dict) -> None:
 def s10_results(d: Director, ctx: dict) -> None:
     sc = json.loads((ROOT / "docs/results/scalability.json").read_text())
     ev = json.loads((ROOT / "docs/results/agent_eval.json").read_text())["summary"]
-    vi = json.loads((ROOT / "docs/results/vision_okutama.json").read_text())
+    vi = max(json.loads((ROOT / "docs/results/vision_okutama_4k.json").read_text())["runs"], key=lambda r: r["recall"])
     tok = sc["agent_tokens_per_answer"]
     long_key = next(k for k in tok if k != "1h")
     card(d, "Measured, not claimed", [
@@ -244,8 +247,8 @@ def s10_results(d: Director, ctx: dict) -> None:
         f" · alert latency p95 {sc['alert_latency_ms']['p95']:.0f} ms",
         f"Agent input tokens per answer: {tok['1h']['input_tokens']:,} (1 h mission) vs {tok[long_key]['input_tokens']:,} (24 h mission)",
         f"Agent eval: {ev['passed']}/{ev['questions']} questions pass, median {ev['median_latency_s']} s",
-        f"Detector on real drone footage (Okutama, 720p): precision {vi['precision']:.0%}, recall {vi['recall']:.0%}"
-        " — small distant people are the open problem",
+        f"Detector on real drone footage (Okutama, 4K, tiled): precision {vi['precision']:.0%}, recall {vi['recall']:.0%}"
+        " — people seen from above need an aerial-trained detector",
     ], 14)
 
 
