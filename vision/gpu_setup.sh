@@ -4,11 +4,20 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-python3 -m venv .venv-gpu
-source .venv-gpu/bin/activate
-pip install --upgrade pip
-pip install -r vision/requirements-gpu.txt
-pip freeze > vision/requirements-gpu.lock   # pin what actually got installed
+# Studio storage persists across stop/start, so install only once.
+if [[ ! -f .venv-gpu/.installed ]]; then
+  python3 -m venv .venv-gpu
+  source .venv-gpu/bin/activate
+  pip install --upgrade pip
+  pip install -r vision/requirements-gpu.txt
+  pip freeze > vision/requirements-gpu.lock   # pin what actually got installed
+  touch .venv-gpu/.installed
+else
+  source .venv-gpu/bin/activate
+  echo "Packages already installed; skipping."
+fi
+# Model weights are cached in ~/.cache/huggingface (persistent), so later starts don't re-download.
+curl -sf http://localhost:8001/v1/models >/dev/null && { echo "vLLM already running"; exit 0; }
 
 nvidia-smi --query-gpu=name,memory.total --format=csv
 
