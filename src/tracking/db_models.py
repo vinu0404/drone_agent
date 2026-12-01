@@ -78,13 +78,20 @@ class TrackingModelService:
                 raise RecordNotFoundException(f"Entity {entity_id} not found")
             return obj
 
-    def visits(self, entity_id: int, limit: int = 100) -> list[Track]:
+    def visits(self, entity_id: int, limit: int = 100, mission_id: int | None = None) -> list[Track]:
         with self.db_service.get_custom_db_contxt_session(self.db_service.engine) as session:
-            return list(
-                session.scalars(
-                    select(Track).where(Track.entity_id == entity_id).order_by(Track.first_seen).limit(limit)
-                ).all()
-            )
+            q = select(Track).where(Track.entity_id == entity_id)
+            if mission_id is not None:
+                q = q.where(Track.mission_id == mission_id)
+            return list(session.scalars(q.order_by(Track.first_seen).limit(limit)).all())
+
+    def visit_counts_in_mission(self, mission_id: int, entity_ids: list[int] | None = None) -> dict[int, int]:
+        """entity_id -> number of visits (tracks) in one mission."""
+        with self.db_service.get_custom_db_contxt_session(self.db_service.engine) as session:
+            q = select(Track.entity_id, func.count(Track.id)).where(Track.mission_id == mission_id, Track.entity_id.is_not(None))
+            if entity_ids is not None:
+                q = q.where(Track.entity_id.in_(entity_ids))
+            return {eid: int(n) for eid, n in session.execute(q.group_by(Track.entity_id)).all()}
 
     def find_entities_by_text(self, text: str, limit: int) -> list[Entity]:
         """Entities whose label contains every word of `text` (e.g. 'blue ford')."""

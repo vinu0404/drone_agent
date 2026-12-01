@@ -1,0 +1,511 @@
+{
+  "summary": {
+    "questions": 15,
+    "passed": 14,
+    "pass_rate": 0.933,
+    "grounded_rate": 0.933,
+    "citation_rate": 0.933,
+    "median_latency_s": 7.6,
+    "mean_input_tokens": 4318
+  },
+  "results": [
+    {
+      "id": "q01",
+      "question": "What security alerts happened during the night?",
+      "answer": "During the night, four high-severity alerts occurred: a person was detected at the main gate at 00:00, the person was loitering there at 00:01, and at 00:03 the drone reported low battery (19%) and a weak control link (-93 dBm) at the perimeter fence.",
+      "recommendations": [
+        "Review frames 13 and 14 and dispatch a guard to the main gate.",
+        "Address the drone\u2019s low battery and weak control link immediately."
+      ],
+      "citations": [
+        {
+          "kind": "alert",
+          "id": 3
+        },
+        {
+          "kind": "alert",
+          "id": 4
+        },
+        {
+          "kind": "alert",
+          "id": 5
+        },
+        {
+          "kind": "alert",
+          "id": 6
+        }
+      ],
+      "checks": {
+        "must_include": true,
+        "cites_right_alerts": true,
+        "no_dropped_citations": true,
+        "judge_answers": true,
+        "judge_grounded": true,
+        "judge_actionable": true
+      },
+      "judge_reason": "The answer accurately identifies all four nighttime alerts: night activity at 00:00, loitering at 00:01, and the drone\u2019s low battery and weak control link at 00:03. The recommendations reference valid frames and provide concrete next steps.",
+      "passed": true,
+      "latency_s": 7.7,
+      "tool_calls": 2,
+      "input_tokens": 3814,
+      "output_tokens": 261
+    },
+    {
+      "id": "q02",
+      "question": "How long had that person been at the gate when the loitering alert fired?",
+      "answer": "The person had been at the main gate for about 3 minutes when the loitering alert fired at 00:01. The first recorded sighting was at 23:58.",
+      "recommendations": [
+        "Review frames 12\u201314 to confirm the person\u2019s behavior and dispatch a guard if they remain at the gate."
+      ],
+      "citations": [
+        {
+          "kind": "frame",
+          "id": 12
+        },
+        {
+          "kind": "alert",
+          "id": 4
+        }
+      ],
+      "checks": {
+        "must_include_any": true,
+        "no_dropped_citations": true,
+        "judge_answers": true,
+        "judge_grounded": true,
+        "judge_actionable": true
+      },
+      "judge_reason": "The answer correctly calculates approximately 3 minutes from the first recorded sighting at 23:58 to the loitering alert at 00:01. Reviewing frames 12\u201314 and dispatching a guard if the person remains are concrete, evidence-based next steps.",
+      "passed": true,
+      "latency_s": 8.1,
+      "tool_calls": 2,
+      "input_tokens": 5723,
+      "output_tokens": 255
+    },
+    {
+      "id": "q03",
+      "question": "Show all truck events in this patrol.",
+      "answer": "Four truck events were found in this patrol:\n- 09:05 \u2014 Blue Ford F150 entering through the main gate.\n- 09:06 \u2014 Blue Ford F150 parked in the parking lot.\n- 12:00 \u2014 Red Toyota Hilux spotted at the garage.\n- 14:40 \u2014 Blue Ford F150 arriving at the main gate again.",
+      "recommendations": [
+        "Review frames 2, 3, 6, and 9 to verify the truck movements and identities."
+      ],
+      "citations": [
+        {
+          "kind": "frame",
+          "id": 2
+        },
+        {
+          "kind": "frame",
+          "id": 3
+        },
+        {
+          "kind": "frame",
+          "id": 6
+        },
+        {
+          "kind": "frame",
+          "id": 9
+        }
+      ],
+      "checks": {
+        "must_include_any": true,
+        "cites_right_frames": true,
+        "no_dropped_citations": true,
+        "judge_answers": true,
+        "judge_grounded": true,
+        "judge_actionable": true
+      },
+      "judge_reason": "The answer lists the four truck-related events supported by the frames and event log, including the correct times, vehicles, and locations. The recommendation to review frames 2, 3, 6, and 9 is concrete and directly supports verification.",
+      "passed": true,
+      "latency_s": 7.1,
+      "tool_calls": 1,
+      "input_tokens": 3510,
+      "output_tokens": 237
+    },
+    {
+      "id": "q04",
+      "question": "How many times did the blue Ford F150 visit, and when?",
+      "answer": "The blue Ford F150 visited 2 times on November 30, 2026: 09:05\u201309:06 (main gate to parking lot) and 14:40 (main gate).",
+      "recommendations": [],
+      "citations": [
+        {
+          "kind": "event",
+          "id": 1
+        },
+        {
+          "kind": "frame",
+          "id": 2
+        },
+        {
+          "kind": "frame",
+          "id": 9
+        }
+      ],
+      "checks": {
+        "must_include": true,
+        "must_include_any": true,
+        "no_dropped_citations": true,
+        "judge_answers": true,
+        "judge_grounded": false,
+        "judge_actionable": false
+      },
+      "judge_reason": "The answer correctly identifies two visits and the supported times, but it invents the year 2026, which is not present in the evidence. It provides no recommendations or monitoring guidance, so the recommendations are not actionable.",
+      "passed": false,
+      "latency_s": 9.1,
+      "tool_calls": 2,
+      "input_tokens": 4793,
+      "output_tokens": 169
+    },
+    {
+      "id": "q05",
+      "question": "Did anyone enter the restricted area?",
+      "answer": "Yes. One person entered the restricted fuel depot at 12:10. The critical alert is still open.",
+      "recommendations": [
+        "Review frame 7 and dispatch security to the fuel depot.",
+        "Investigate and close alert 1 after verifying the area is secure."
+      ],
+      "citations": [
+        {
+          "kind": "alert",
+          "id": 1
+        },
+        {
+          "kind": "frame",
+          "id": 7
+        }
+      ],
+      "checks": {
+        "must_include": true,
+        "cites_right_alerts": true,
+        "no_dropped_citations": true,
+        "judge_answers": true,
+        "judge_grounded": true,
+        "judge_actionable": true
+      },
+      "judge_reason": "The answer directly confirms that a person entered the restricted fuel depot, supported by alert 1 and frame 7 at 12:10. It accurately notes that the critical alert remains open. The recommendations are concrete: review the evidence, dispatch security, and verify the area before closing the alert.",
+      "passed": true,
+      "latency_s": 6.6,
+      "tool_calls": 2,
+      "input_tokens": 3264,
+      "output_tokens": 219
+    },
+    {
+      "id": "q06",
+      "question": "What was that person wearing?",
+      "answer": "The person was wearing a grey jacket.",
+      "recommendations": [],
+      "citations": [
+        {
+          "kind": "frame",
+          "id": 7
+        }
+      ],
+      "checks": {
+        "must_include_any": true,
+        "no_dropped_citations": true,
+        "judge_answers": true,
+        "judge_grounded": true,
+        "judge_actionable": true
+      },
+      "judge_reason": "The answer correctly identifies the person's clothing as a grey jacket, supported by frame 7 and the event log. No recommendations were needed for this direct factual question, so the empty recommendations list is acceptable.",
+      "passed": true,
+      "latency_s": 8.9,
+      "tool_calls": 1,
+      "input_tokens": 3962,
+      "output_tokens": 117
+    },
+    {
+      "id": "q07",
+      "question": "Were there any drone safety problems?",
+      "answer": "Yes. At 00:03, the drone had two high-severity safety problems at the perimeter fence: battery was down to 19% and the control link was weak at -93 dBm. Telemetry shows it returned to the dock at 00:05 with 18% battery; GPS remained fixed throughout.",
+      "recommendations": [
+        "Inspect the drone and battery before the next deployment.",
+        "Investigate weak control-link coverage near the perimeter fence."
+      ],
+      "citations": [
+        {
+          "kind": "alert",
+          "id": 5
+        },
+        {
+          "kind": "alert",
+          "id": 6
+        }
+      ],
+      "checks": {
+        "must_include_any": true,
+        "cites_right_alerts": true,
+        "no_dropped_citations": true,
+        "judge_answers": true,
+        "judge_grounded": true,
+        "judge_actionable": true
+      },
+      "judge_reason": "The answer directly identifies the two documented drone safety alerts: low battery (19%) and weak control link (-93 dBm) at 00:03 near the perimeter. The return to the dock at 00:05 with 18% battery and GPS remaining okay are supported by telemetry. The recommendations provide concrete next steps.",
+      "passed": true,
+      "latency_s": 7.5,
+      "tool_calls": 3,
+      "input_tokens": 4672,
+      "output_tokens": 260
+    },
+    {
+      "id": "q08",
+      "question": "What objects were in the video?",
+      "answer": "The video contained 4 distinct people and 3 distinct vehicles: 2 pickup trucks\u2014a blue Ford F150 and a red Toyota Hilux\u2014and 1 white van. People included workers in orange vests, a person in a grey jacket, and a person in a black hoodie.",
+      "recommendations": [
+        "Review the main-gate footage involving the person in the black hoodie and the blue Ford F150."
+      ],
+      "citations": [
+        {
+          "kind": "frame",
+          "id": 3
+        },
+        {
+          "kind": "frame",
+          "id": 4
+        },
+        {
+          "kind": "frame",
+          "id": 6
+        },
+        {
+          "kind": "frame",
+          "id": 7
+        },
+        {
+          "kind": "frame",
+          "id": 13
+        }
+      ],
+      "checks": {
+        "must_include_any": true,
+        "must_include_any_2": true,
+        "no_dropped_citations": true,
+        "judge_answers": true,
+        "judge_grounded": true,
+        "judge_actionable": true
+      },
+      "judge_reason": "The answer accurately identifies the four distinct people and three distinct vehicles supported by the evidence, including their clothing and vehicle types. The recommendation to review the main-gate footage is a concrete next step.",
+      "passed": true,
+      "latency_s": 14.6,
+      "tool_calls": 4,
+      "input_tokens": 8663,
+      "output_tokens": 398
+    },
+    {
+      "id": "q09",
+      "question": "How many different people were seen during the whole patrol?",
+      "answer": "4 different people were seen during the whole patrol.",
+      "recommendations": [
+        "Keep monitoring the patrol footage for repeat or unauthorized visitors."
+      ],
+      "citations": [],
+      "checks": {
+        "must_include_any": true,
+        "no_dropped_citations": true,
+        "judge_answers": true,
+        "judge_grounded": true,
+        "judge_actionable": true
+      },
+      "judge_reason": "The answer correctly states 4 people, matching the explicitly provided DISTINCT PEOPLE TRACKED count. The recommendation to continue monitoring for repeat or unauthorized visitors is a concrete, relevant next step.",
+      "passed": true,
+      "latency_s": 6.0,
+      "tool_calls": 1,
+      "input_tokens": 3008,
+      "output_tokens": 96
+    },
+    {
+      "id": "q10",
+      "question": "Was anyone at the warehouse in the morning, and what were they doing?",
+      "answer": "Yes. At 09:08, two workers wearing orange vests were at the warehouse door unloading boxes.",
+      "recommendations": [
+        "Keep monitoring the warehouse for additional activity."
+      ],
+      "citations": [
+        {
+          "kind": "frame",
+          "id": 4
+        }
+      ],
+      "checks": {
+        "must_include_any": true,
+        "must_include_any_2": true,
+        "no_dropped_citations": true,
+        "judge_answers": true,
+        "judge_grounded": true,
+        "judge_actionable": true
+      },
+      "judge_reason": "The answer directly identifies who was at the warehouse in the morning and what they were doing, matching frame 4 at 09:08. The recommendation to continue monitoring the warehouse is a concrete, relevant next step and introduces no unsupported factual claims.",
+      "passed": true,
+      "latency_s": 6.8,
+      "tool_calls": 1,
+      "input_tokens": 3208,
+      "output_tokens": 168
+    },
+    {
+      "id": "q11",
+      "question": "Was a motorcycle seen at the main gate?",
+      "answer": "No. A motorcycle was not found at the main gate; the matching footage shows a blue Ford F150 pickup truck instead.",
+      "recommendations": [
+        "Continue monitoring the main gate for motorcycle activity."
+      ],
+      "citations": [
+        {
+          "kind": "frame",
+          "id": 2
+        },
+        {
+          "kind": "frame",
+          "id": 9
+        }
+      ],
+      "checks": {
+        "must_include_any": true,
+        "forbid_any": true,
+        "no_dropped_citations": true,
+        "judge_answers": true,
+        "judge_grounded": true,
+        "judge_actionable": true
+      },
+      "judge_reason": "The answer directly addresses whether a motorcycle was seen at the main gate. The evidence lists only a blue Ford F150 pickup truck at the main gate and no motorcycle, so the conclusion is supported. Continuing to monitor the main gate for motorcycle activity is a concrete, relevant next step.",
+      "passed": true,
+      "latency_s": 7.0,
+      "tool_calls": 1,
+      "input_tokens": 3250,
+      "output_tokens": 161
+    },
+    {
+      "id": "q12",
+      "question": "Summarise the whole patrol in one sentence.",
+      "answer": "The patrol recorded a critical restricted fuel-depot entry, a repeat blue Ford F150 visit, nighttime loitering at the main gate, and a low-battery/weak-link drone alert, alongside routine vehicle and personnel activity.",
+      "recommendations": [
+        "Review the restricted-depot and nighttime main-gate incidents, and dispatch a guard if still unresolved.",
+        "Inspect or recharge the drone and investigate the weak control link before the next patrol."
+      ],
+      "citations": [
+        {
+          "kind": "summary",
+          "id": 1
+        }
+      ],
+      "checks": {
+        "must_include_any": true,
+        "no_dropped_citations": true,
+        "judge_answers": true,
+        "judge_grounded": true,
+        "judge_actionable": true
+      },
+      "judge_reason": "The one-sentence summary accurately covers the critical depot entry, repeated vehicle visit, nighttime gate loitering, and drone battery/link alerts, while the recommendations provide concrete follow-up actions supported by the open alerts.",
+      "passed": true,
+      "latency_s": 6.0,
+      "tool_calls": 1,
+      "input_tokens": 3183,
+      "output_tokens": 138
+    },
+    {
+      "id": "q13",
+      "question": "Which vehicle came back later in the day?",
+      "answer": "The blue Ford F150 came back later in the day, returning at 14:40 after its earlier visit at 09:05\u201309:06.",
+      "recommendations": [
+        "Review frame 9 and continue monitoring the vehicle at the main gate."
+      ],
+      "citations": [
+        {
+          "kind": "frame",
+          "id": 2
+        },
+        {
+          "kind": "frame",
+          "id": 9
+        }
+      ],
+      "checks": {
+        "must_include_any": true,
+        "no_dropped_citations": true,
+        "judge_answers": true,
+        "judge_grounded": true,
+        "judge_actionable": true
+      },
+      "judge_reason": "The answer correctly identifies the blue Ford F150 as the vehicle that returned later, with evidence showing visits at 09:05\u201309:06 and again at 14:40. The recommendation to review frame 9 and continue monitoring the vehicle at the main gate is concrete and actionable.",
+      "passed": true,
+      "latency_s": 9.5,
+      "tool_calls": 2,
+      "input_tokens": 4780,
+      "output_tokens": 166
+    },
+    {
+      "id": "q14",
+      "question": "What should the guard do first tomorrow morning based on last night?",
+      "answer": "First, check the main gate and investigate the person in a black hoodie who was detected and loitering there from 00:00\u201300:01. Then verify the drone\u2019s low-battery and weak-link condition before redeploying it. The critical fuel-depot entry also requires follow-up if it has not been checked.",
+      "recommendations": [
+        "Dispatch the guard to inspect and secure the main gate, reviewing frame 14 for identification.",
+        "Check the drone at the dock and recharge it; do not redeploy until the 19% battery and weak control link are resolved.",
+        "Inspect the restricted fuel depot and review the 12:10 entry incident."
+      ],
+      "citations": [
+        {
+          "kind": "alert",
+          "id": 3
+        },
+        {
+          "kind": "alert",
+          "id": 4
+        },
+        {
+          "kind": "alert",
+          "id": 5
+        },
+        {
+          "kind": "alert",
+          "id": 6
+        },
+        {
+          "kind": "alert",
+          "id": 1
+        },
+        {
+          "kind": "frame",
+          "id": 14
+        }
+      ],
+      "checks": {
+        "has_recommendations": true,
+        "no_dropped_citations": true,
+        "judge_answers": true,
+        "judge_grounded": true,
+        "judge_actionable": true
+      },
+      "judge_reason": "The answer identifies a concrete first step for tomorrow morning\u2014inspect and secure the main gate\u2014based on the overnight loitering alert. It accurately cites the black-hooded person, the 00:00\u201300:01 activity, the drone\u2019s low battery and weak link, and the earlier critical fuel-depot entry. The recommendations provide specific actions, including reviewing frame 14, recharging and checking the drone before redeployment, and inspecting the fuel depot.",
+      "passed": true,
+      "latency_s": 11.2,
+      "tool_calls": 3,
+      "input_tokens": 4803,
+      "output_tokens": 349
+    },
+    {
+      "id": "q15",
+      "question": "What was the drone's battery level when it reached the perimeter fence at night?",
+      "answer": "The drone\u2019s battery was at 19% when it reached the perimeter fence at 00:03.",
+      "recommendations": [
+        "Monitor the drone\u2019s low-battery threshold and review the return-to-dock procedure."
+      ],
+      "citations": [
+        {
+          "kind": "frame",
+          "id": 15
+        }
+      ],
+      "checks": {
+        "must_include_any": true,
+        "no_dropped_citations": true,
+        "judge_answers": true,
+        "judge_grounded": true,
+        "judge_actionable": true
+      },
+      "judge_reason": "The answer correctly states the drone battery was 19% at the perimeter fence at 00:03, directly supported by the alert, event log, and telemetry. The recommendation gives concrete follow-up actions: monitor the low-battery threshold and review the return-to-dock procedure.",
+      "passed": true,
+      "latency_s": 7.6,
+      "tool_calls": 3,
+      "input_tokens": 4131,
+      "output_tokens": 240
+    }
+  ]
+}

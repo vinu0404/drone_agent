@@ -1,0 +1,39 @@
+{
+  "drones": 10,
+  "hours_per_drone": 24.0,
+  "missions": 10,
+  "frames_processed": 12480,
+  "frames_in_index_total": 12480,
+  "alerts_raised": 2719,
+  "wall_time_s": 44.1,
+  "throughput_frames_per_s": 282.8,
+  "mission_hours_per_wall_second": 5.44,
+  "frame_processing_ms": {
+    "p50": 7.61,
+    "p95": 27.35,
+    "max": 258.96,
+    "samples": 12480
+  },
+  "alert_latency_ms": {
+    "p50": 21.82,
+    "p95": 35.7,
+    "samples": 2719
+  },
+  "search_ms": {
+    "p50": 346.59,
+    "p95": 446.22,
+    "queries": 24
+  },
+  "agent_tokens_per_answer": {
+    "1h": {
+      "input_tokens": 4979,
+      "output_tokens": 550,
+      "tool_calls": 2
+    },
+    "24.0h": {
+      "input_tokens": 5327,
+      "output_tokens": 399,
+      "tool_calls": 2
+    }
+  }
+}

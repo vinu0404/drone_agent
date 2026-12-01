@@ -76,6 +76,8 @@ class ChatResponse(AgentAnswer):
     thread_id: str
     tool_calls: int
     dropped_citations: int = 0
+    input_tokens: int = 0  # this turn only; shows the context stays bounded as missions grow
+    output_tokens: int = 0
 
 
 def _psycopg_url(sqlalchemy_url: str) -> str:
@@ -126,9 +128,11 @@ class AgentServiceManager:
                 last = result["messages"][-1]
                 answer = AgentAnswer(answer=str(getattr(last, "content", "")) or "No answer.")
             tool_calls = _tool_calls_this_turn(result["messages"])
+            tokens_in, tokens_out = _tokens_this_turn(result["messages"])
             valid, dropped = self._verify_citations(answer.citations)
             return ChatResponse(answer=answer.answer, citations=valid, recommendations=answer.recommendations[:3],
-                                thread_id=thread_id, tool_calls=tool_calls, dropped_citations=dropped)
+                                thread_id=thread_id, tool_calls=tool_calls, dropped_citations=dropped,
+                                input_tokens=tokens_in, output_tokens=tokens_out)
 
     def _build_agent(self, mission_id: int | None):
         model = ChatOpenAI(
@@ -183,3 +187,13 @@ class AgentServiceManager:
 def _tool_calls_this_turn(messages) -> int:
     last_human = max((i for i, m in enumerate(messages) if isinstance(m, HumanMessage)), default=-1)
     return sum(1 for m in messages[last_human + 1 :] if isinstance(m, ToolMessage))
+
+
+def _tokens_this_turn(messages) -> tuple[int, int]:
+    last_human = max((i for i, m in enumerate(messages) if isinstance(m, HumanMessage)), default=-1)
+    tin = tout = 0
+    for m in messages[last_human + 1 :]:
+        usage = getattr(m, "usage_metadata", None) or {}
+        tin += usage.get("input_tokens", 0)
+        tout += usage.get("output_tokens", 0)
+    return tin, tout

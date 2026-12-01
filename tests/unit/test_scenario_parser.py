@@ -41,3 +41,13 @@ def test_units_and_flags(site, day):
     tl = parse_scenario("Time: 10:00, Location: Dock, Battery: 18%, Altitude: 35m, GPS: lost, Link: -95dBm\nFrame 1: nothing", site, "d", day)
     s = tl.telemetry[0]
     assert (s.battery_pct, s.alt_m, s.gps_fix, s.link_rssi_dbm) == (18, 35, False, -95)
+
+
+def test_generated_scenarios_are_deterministic_and_parse(site, day):
+    from simulation.generator import generate_scenario
+
+    a = generate_scenario(site, day, hours=3, seed=7)
+    assert a == generate_scenario(site, day, hours=3, seed=7)
+    assert a != generate_scenario(site, day, hours=3, seed=8)
+    tl = parse_scenario(a, site, "d", day)
+    assert len(tl.frames) == 3 * 4 * 13  # 4 patrols/h, 1 dock frame + 12 patrol frames each

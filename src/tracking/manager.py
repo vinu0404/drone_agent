@@ -56,14 +56,18 @@ class EntityServiceManager:
                 pagination=PaginationResponse.build(req.page, req.page_size, total),
             )
 
-    def get(self, entity_id: int) -> EntityDetailResponse:
+    def get(self, entity_id: int, mission_id: int | None = None) -> EntityDetailResponse:
         with tracer.start_as_current_span("EntityServiceManager.get"):
             try:
                 entity = self.tracking.get_entity(entity_id)
             except RecordNotFoundException as e:
                 raise NotFoundError("Entity not found", error_code="ENTITY_NOT_FOUND") from e
-            visits = [VisitResponse.model_validate(t) for t in self.tracking.visits(entity_id)]
+            visits = [VisitResponse.model_validate(t) for t in self.tracking.visits(entity_id, mission_id=mission_id)]
             return EntityDetailResponse(**EntityResponse.model_validate(entity).model_dump(), visits=visits)
+
+    def visit_counts_in_mission(self, mission_id: int, entity_ids: list[int] | None = None) -> dict[int, int]:
+        with tracer.start_as_current_span("EntityServiceManager.visit_counts_in_mission"):
+            return self.tracking.visit_counts_in_mission(mission_id, entity_ids)
 
     def find(self, text: str, limit: int) -> list[EntityResponse]:
         with tracer.start_as_current_span("EntityServiceManager.find"):

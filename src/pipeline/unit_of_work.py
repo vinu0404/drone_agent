@@ -6,6 +6,7 @@ This is the pipeline's unit of work; it writes rows owned by several modules on 
 (one transaction per frame is a requirement, see DESIGN.md data flow).
 """
 
+import time
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
@@ -51,6 +52,7 @@ class FrameWriter:
 
     # ---- telemetry -----------------------------------------------------------------------
     def process_telemetry(self, mission_id: int, sample: TelemetrySample, engine: RuleEngine) -> ProcessResult:
+        started = time.perf_counter()
         with self.db_service.get_custom_db_contxt_session() as session:
             session.add(Telemetry(mission_id=mission_id, **sample.model_dump()))
             drafts = engine.on_telemetry(sample)
@@ -65,12 +67,15 @@ class FrameWriter:
                 result.logs.append(_event_dict(ev))
                 result.alerts.append(_alert_dict(alert))
             session.commit()
+            for a in result.alerts:
+                a["latency_ms"] = round((time.perf_counter() - started) * 1000, 2)
             return result
 
     # ---- frames --------------------------------------------------------------------------
     def process_frame(self, mission_id: int, drone_id: str, frame: FrameObservation, tracker: TextTracker,
                       engine: RuleEngine, last_telemetry: TelemetrySample | None) -> ProcessResult:
         ts = frame.ts
+        started = time.perf_counter()
         with self.db_service.get_custom_db_contxt_session() as session:
             result = ProcessResult()
             # 1. tracks that went quiet before this frame
@@ -118,7 +123,10 @@ class FrameWriter:
                     result.alerts.append(_alert_dict(alert))
 
             session.commit()
-            result.frame = {
+            processing_ms = round((time.perf_counter() - started) * 1000, 2)
+            for a in result.alerts:
+                a["latency_ms"] = processing_ms  # alert is committed with its frame
+            result.frame = {"processing_ms": processing_ms,
                 "id": row.id, "frame_no": row.frame_no, "ts": ts.isoformat(), "zone": zone,
                 "zone_name": self.site.zone_name(zone), "caption": row.caption, "has_image": bool(row.image_path),
                 "objects": [

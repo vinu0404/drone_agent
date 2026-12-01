@@ -79,11 +79,12 @@ def test_agent_tools_return_capped_grounded_json(client_with_llm, run_scenario_l
     trucks = json.loads(_tool(c, "list_frames").invoke({"mission_id": m["id"], "label": "truck", "limit": 2}))
     assert trucks["total_frames"] == 4 and len(trucks["frames"]) == 2  # total is exact, rows are capped
     counts = json.loads(_tool(c, "count_objects").invoke({"mission_id": m["id"], "group_by": "object_class"}))
-    by = {row["group"]: row["distinct_objects"] for row in counts["counts"]}
-    assert by["vehicle"] == 4 and by["person"] == 4
-    ents = json.loads(_tool(c, "find_entities").invoke({"description": "blue ford", "min_visits": 2}))
-    assert ents["entities"][0]["visits"] == 2
-    hist = json.loads(_tool(c, "entity_history").invoke({"entity_id": ents["entities"][0]["entity_id"]}))
+    by = {row["group"]: (row["distinct_objects"], row["visits"]) for row in counts["counts"]}
+    assert by["vehicle"] == (3, 4)  # F150 counted once though it visited twice; + van + Hilux
+    assert by["person"] == (4, 4)
+    ents = json.loads(_tool(c, "find_entities").invoke({"description": "blue ford", "mission_id": m["id"], "min_visits": 2}))
+    assert ents["entities"][0]["visits_in_mission"] == 2
+    hist = json.loads(_tool(c, "entity_history").invoke({"entity_id": ents["entities"][0]["entity_id"], "mission_id": m["id"]}))
     assert [v["from"] for v in hist["visits"]] == ["09:05", "14:40"]
     bad = json.loads(_tool(c, "list_frames").invoke({"mission_id": m["id"], "start": "yesterday"}))
     assert "error" in bad

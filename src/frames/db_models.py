@@ -204,8 +204,13 @@ class FrameModelService:
 
     # ---- aggregates for the agent --------------------------------------------------------
     def count_observations(self, mission_id: int | None, group_by: str, object_class: str | None,
-                           start: datetime | None, end: datetime | None, limit: int) -> list[tuple[Any, int, int]]:
-        """Returns (group value, distinct tracks, observation rows) per group."""
+                           start: datetime | None, end: datetime | None, limit: int) -> list[tuple[Any, int, int, int]]:
+        """Per group: (value, distinct identities, tracks/visits, sightings).
+
+        Distinct identities count a re-identified vehicle/person once even if it visited twice
+        (entity id when known, else the track)."""
+        from tracking.db_models import Track  # local import: frames must not depend on tracking at import time
+
         columns = {
             "object_class": Observation.object_class,
             "label": Observation.label,
@@ -214,8 +219,11 @@ class FrameModelService:
             "hour": func.date_trunc("hour", Observation.ts),
         }
         col = columns[group_by]
+        identity = func.coalesce(func.cast(Track.entity_id, String), Observation.track_key)
         with self.db_service.get_custom_db_contxt_session(self.db_service.engine) as session:
-            q = select(col, func.count(func.distinct(Observation.track_key)), func.count(Observation.id))
+            q = (select(col, func.count(func.distinct(identity)), func.count(func.distinct(Observation.track_key)),
+                        func.count(Observation.id))
+                 .select_from(Observation).outerjoin(Track, Track.track_key == Observation.track_key))
             if mission_id is not None:
                 q = q.where(Observation.mission_id == mission_id)
             if object_class:
@@ -224,5 +232,5 @@ class FrameModelService:
                 q = q.where(Observation.ts >= start)
             if end:
                 q = q.where(Observation.ts <= end)
-            q = q.group_by(col).order_by(func.count(func.distinct(Observation.track_key)).desc()).limit(limit)
-            return [(r[0], int(r[1]), int(r[2])) for r in session.execute(q).all()]
+            q = q.group_by(col).order_by(func.count(func.distinct(identity)).desc()).limit(limit)
+            return [(r[0], int(r[1]), int(r[2]), int(r[3])) for r in session.execute(q).all()]

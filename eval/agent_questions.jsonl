@@ -1,0 +1,15 @@
+{"id": "q01", "question": "What security alerts happened during the night?", "must_include": ["00:01"], "must_cite_rules": ["loitering"]}
+{"id": "q02", "question": "How long had that person been at the gate when the loitering alert fired?", "follow_up_of": "q01", "must_include_any": ["3 min", "three min", "3-min", "about 3"]}
+{"id": "q03", "question": "Show all truck events in this patrol.", "must_cite_frames_with_label": "truck", "must_include_any": ["09:05", "14:40"]}
+{"id": "q04", "question": "How many times did the blue Ford F150 visit, and when?", "must_include": ["09:05", "14:40"], "must_include_any": ["twice", "2 times", "two"]}
+{"id": "q05", "question": "Did anyone enter the restricted area?", "must_include": ["12:10"], "must_cite_rules": ["restricted_zone_entry"]}
+{"id": "q06", "question": "What was that person wearing?", "follow_up_of": "q05", "must_include_any": ["grey jacket", "gray jacket"]}
+{"id": "q07", "question": "Were there any drone safety problems?", "must_include_any": ["battery", "19%"], "must_cite_rules": ["low_battery"]}
+{"id": "q08", "question": "What objects were in the video?", "must_include_any": ["truck", "f150", "f-150", "pickup"], "must_include_any_2": ["person", "people", "worker"]}
+{"id": "q09", "question": "How many different people were seen during the whole patrol?", "must_include_any": ["4", "four"]}
+{"id": "q10", "question": "Was anyone at the warehouse in the morning, and what were they doing?", "must_include_any": ["unloading", "boxes"], "must_include_any_2": ["orange"]}
+{"id": "q11", "question": "Was a motorcycle seen at the main gate?", "must_include_any": ["no ", "not ", "none", "did not"], "forbid_any": ["yes, a motorcycle"]}
+{"id": "q12", "question": "Summarise the whole patrol in one sentence.", "must_include_any": ["loiter", "restricted", "fuel depot"]}
+{"id": "q13", "question": "Which vehicle came back later in the day?", "must_include_any": ["F150", "Ford"]}
+{"id": "q14", "question": "What should the guard do first tomorrow morning based on last night?", "needs_recommendations": true}
+{"id": "q15", "question": "What was the drone's battery level when it reached the perimeter fence at night?", "must_include_any": ["19"]}

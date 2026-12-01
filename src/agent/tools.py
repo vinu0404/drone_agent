@@ -118,39 +118,49 @@ def build_tools(*, site: Site, missions: MissionServiceManager, frames: FrameSer
     def count_objects(group_by: Literal["object_class", "label", "zone", "color", "hour"], mission_id: int | None = None,
                       object_class: Literal["person", "vehicle", "animal", "other"] | None = None,
                       start: str | None = None, end: str | None = None) -> str:
-        """Counts for 'how many' questions. Returns per group: distinct tracked objects and sightings."""
+        """Counts for 'how many' questions. Per group: distinct_objects (a re-identified vehicle or person
+        counts once even if it came back), visits (separate appearances) and sightings (frames)."""
         rows = frame_db.count_observations(mission_id, group_by, object_class, _parse_time(start), _parse_time(end), max_rows)
         out = []
-        for value, tracks, sightings in rows:
+        for value, identities, tracks, sightings in rows:
             if group_by == "hour" and value is not None:
                 value = value.astimezone(tz).strftime("%Y-%m-%d %H:00")
             elif group_by == "zone":
                 value = site.zone_name(value)
-            out.append({"group": value, "distinct_objects": tracks, "sightings": sightings})
+            out.append({"group": value, "distinct_objects": identities, "visits": tracks, "sightings": sightings})
         return _dump({"group_by": group_by, "counts": out})
 
     @tool
     @guarded
-    def find_entities(description: str = "", object_class: Literal["person", "vehicle"] | None = None,
+    def find_entities(description: str = "", mission_id: int | None = None,
+                      object_class: Literal["person", "vehicle"] | None = None,
                       min_visits: int | None = None, limit: int = 10) -> str:
         """People/vehicles re-identified across visits. description filters by words in the name,
-        e.g. 'blue ford'. Use min_visits=2 for repeat visitors."""
+        e.g. 'blue ford'. With mission_id, visit counts are for that mission only (use this for
+        'today'/'this patrol' questions); without it they are all-time. min_visits=2 = repeat visitors."""
         if description:
-            found = [e for e in entities.find(description, cap(limit))
-                     if (not object_class or e.object_class == object_class) and (not min_visits or e.visit_count >= min_visits)]
+            found = [e for e in entities.find(description, 50) if not object_class or e.object_class == object_class]
         else:
-            found = entities.list_all(EntityListRequest(page=1, page_size=cap(limit), object_class=object_class,
-                                                        min_visits=min_visits)).items
-        return _dump({"entities": [{"entity_id": e.id, "name": e.label, "class": e.object_class, "visits": e.visit_count,
-                                    "first_seen": e.first_seen.astimezone(tz).isoformat(),
-                                    "last_seen": e.last_seen.astimezone(tz).isoformat()} for e in found]})
+            found = entities.list_all(EntityListRequest(page=1, page_size=100, object_class=object_class)).items
+        in_mission = entities.visit_counts_in_mission(mission_id, [e.id for e in found]) if mission_id else {}
+        rows = []
+        for e in found:
+            visits = in_mission.get(e.id, 0) if mission_id else e.visit_count
+            if (mission_id and visits == 0) or (min_visits and visits < min_visits):
+                continue
+            rows.append({"entity_id": e.id, "name": e.label, "class": e.object_class,
+                         "visits" + ("_in_mission" if mission_id else ""): visits, "visits_all_time": e.visit_count})
+        rows.sort(key=lambda r: -(r.get("visits_in_mission") or r.get("visits") or 0))
+        return _dump({"scope": f"mission {mission_id}" if mission_id else "all missions", "entities": rows[: cap(limit)]})
 
     @tool
     @guarded
-    def entity_history(entity_id: int) -> str:
-        """Every visit of one re-identified person/vehicle: when, where, and the best frame of each visit."""
-        e = entities.get(entity_id)
-        return _dump({"entity_id": e.id, "name": e.label, "visits": [
+    def entity_history(entity_id: int, mission_id: int | None = None) -> str:
+        """Visits of one re-identified person/vehicle: when, where, and the best frame of each visit.
+        Pass mission_id to list only that mission's visits."""
+        e = entities.get(entity_id, mission_id=mission_id)
+        return _dump({"entity_id": e.id, "name": e.label, "visits_all_time": e.visit_count,
+                      "scope": f"mission {mission_id}" if mission_id else "all missions", "visits": [
             {"mission_id": v.mission_id, "from": hhmm(v.first_seen, tz), "to": hhmm(v.last_seen, tz),
              "date": v.first_seen.astimezone(tz).date().isoformat(), "first_zone": site.zone_name(v.first_zone),
              "last_zone": site.zone_name(v.last_zone), "frame_id": v.best_frame_id} for v in e.visits[:max_rows]]})

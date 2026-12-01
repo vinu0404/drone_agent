@@ -1,0 +1,13 @@
+# GPU host only (Lightning AI L4 / Colab T4). Never installed on the Mac.
+# Versions are pinned when the environment is first built on the GPU host.
+torch
+torchvision
+vllm>=0.11.0          # Qwen3-VL support needs vLLM >= 0.11
+transformers>=4.57    # SigLIP2
+rfdetr                # RF-DETR (Apache 2.0)
+supervision           # ByteTrack + detections
+opencv-python-headless
+pillow
+openai
+yt-dlp                # downloading approved source clips onto the GPU host
+# ultralytics         # only for the optional YOLO26 comparison (AGPL-3.0)
