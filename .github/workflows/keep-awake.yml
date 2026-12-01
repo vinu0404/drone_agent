@@ -1,0 +1,27 @@
+# Pings the public demo so Render's free instance doesn't sleep (it sleeps after 15 min idle).
+# Only /health is called: it doesn't touch the database, so Neon can still scale to zero.
+# Render's free hours are shared by every free service in the workspace (750 h/month);
+# disable this workflow in the Actions tab once the demo no longer needs to stay awake.
+name: Keep Render awake
+
+on:
+  schedule:
+    - cron: "*/7 * * * *"   # GitHub may run scheduled jobs late when busy
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping /health
+        run: |
+          for i in 1 2 3; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 90 https://drone-agent.onrender.com/health) || code=000
+            echo "attempt $i: HTTP $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 20
+          done
+          echo "health check failed"; exit 1
