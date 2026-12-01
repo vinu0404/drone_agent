@@ -13,7 +13,7 @@
       <div class="camera" id="camera">
         <div class="empty" id="cam-empty">Waiting for the first frame…</div>
         <img id="cam-img" alt="" hidden><canvas id="cam-boxes"></canvas>
-        <div class="hud"><span id="hud-left">-</span><span id="hud-right">-</span></div>
+        <div class="hud"><span id="hud-left">-</span><span id="cam-source" class="src"></span><span id="hud-right">-</span></div>
         <div class="caption" id="cam-caption" hidden><div id="cap-text"></div><div class="chips" id="cap-chips"></div></div>
       </div>
       <div class="gauges" style="margin-top:12px">
@@ -41,6 +41,6 @@
 </div>
 {% endblock %}
 {% block scripts %}
-<script>window.MISSION_ID = {{ mission.id }}; window.MAP = {{ map.transform | tojson }};</script>
-<script src="/static/live.js"></script>
+<script>window.MISSION_ID = {{ mission.id }}; window.MISSION_SOURCE = {{ mission.source | tojson }}; window.MAP = {{ map.transform | tojson }};</script>
+<script src="/static/live.js?v={{ v }}"></script>
 {% endblock %}

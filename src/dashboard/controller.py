@@ -1,6 +1,8 @@
 """Server-rendered dashboard (Jinja2 + one stylesheet + vanilla JS). Pages render the first
 view from the managers; live parts use the JSON API and the SSE stream."""
 
+import time
+
 from pathlib import Path
 
 from fastapi import APIRouter, Request
@@ -37,13 +39,16 @@ def site_map(site: Site, width: int = 420, height: int = 300, pad: int = 12) -> 
             "transform": {"lat_max": lat_max, "lon_min": lon_min, "sx": sx, "sy": sy, "pad": pad}}
 
 
+ASSET_VERSION = str(int(time.time()))  # cache-buster: browsers refetch CSS/JS after each deploy
+
+
 class DashboardController:
     def __init__(self, container, scenarios_dir: Path):
         self.c = container
         self.scenarios_dir = scenarios_dir
 
     def _render(self, request: Request, name: str, **ctx) -> HTMLResponse:
-        return templates.TemplateResponse(request, name, {"site": self.c.site, "page": name.split(".")[0], **ctx})
+        return templates.TemplateResponse(request, name, {"site": self.c.site, "page": name.split(".")[0], "v": ASSET_VERSION, **ctx})
 
     def prepare(self, router: APIRouter) -> None:
         @router.get("/", response_class=HTMLResponse, include_in_schema=False)
@@ -77,6 +82,12 @@ class DashboardController:
         @router.get("/entities", response_class=HTMLResponse, include_in_schema=False)
         def entities(request: Request):
             return self._render(request, "entities.html")
+
+        @router.get("/rules", response_class=HTMLResponse, include_in_schema=False)
+        def rules(request: Request):
+            policy_path = self.c.settings.rules_path.parent / "security_policy.md"
+            policy = policy_path.read_text() if policy_path.is_file() else ""
+            return self._render(request, "rules.html", policy=policy)
 
         @router.get("/chat", response_class=HTMLResponse, include_in_schema=False)
         def chat(request: Request, mission_id: int | None = None):

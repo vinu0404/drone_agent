@@ -12,7 +12,13 @@ function showFrame(f) {
   $('cam-caption').hidden = false;
   const chips = $('cap-chips'); chips.replaceChildren(...f.objects.map(o => el('span', { class: `chip ${o.object_class}` }, o.name || o.label)));
   const img = $('cam-img'), canvas = $('cam-boxes');
-  if (f.has_image || f.image_url) {
+  const hasImage = Boolean(f.has_image || f.image_url);
+  const isVideo = window.MISSION_SOURCE === 'video';
+  $('camera').classList.toggle('textmode', !isVideo);
+  $('cam-source').textContent = isVideo ? (hasImage ? 'DRONE CAMERA · KEYFRAME' : 'DRONE CAMERA · LAST KEYFRAME') : 'SIMULATED FEED · TEXT FRAME';
+  if (isVideo && !hasImage) {
+    // between keyframes only detections change; keep the last keyframe on screen (boxes would not match it)
+  } else if (hasImage) {
     img.onload = () => drawBoxes(img, canvas, f.objects);
     img.src = `/api/v1/frames/${f.id}/image`; img.hidden = false;
   } else { img.hidden = true; canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height); }
@@ -68,8 +74,12 @@ async function loadExisting() {
   logs.items.forEach(addLog);
   const first = await api(`/api/v1/frames?mission_id=${MID}&page_size=1`);
   if (first.pagination.total_count) {
-    const last = await api(`/api/v1/frames?mission_id=${MID}&page_size=1&page=${first.pagination.total_count}`);
-    if (last.items[0]) showFrame({ ...last.items[0], objects: last.items[0].objects.map(o => ({ ...o, name: o.label })) });
+    const n = first.pagination.total_count, size = 50, page = Math.ceil(n / size);
+    const tail = (await api(`/api/v1/frames?mission_id=${MID}&page_size=${size}&page=${page}`)).items;
+    const asLive = (f) => ({ ...f, objects: f.objects.map(o => ({ ...o, name: o.label })) });
+    const lastKey = tail.filter(f => f.image_url).pop();  // video: put the last keyframe on screen first
+    if (lastKey) showFrame(asLive(lastKey));
+    if (tail.length && tail[tail.length - 1] !== lastKey) showFrame(asLive(tail[tail.length - 1]));
   }
   const sums = await api(`/api/v1/missions/${MID}/summaries?level=one_line`);
   if (sums.items[0]) { $('sum-one').textContent = sums.items[0].text;

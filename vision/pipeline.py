@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from vision.keyframes import KeyframeGate
+from vision.vlm import VLMResult
 
 COCO_TO_CLASS = {
     "person": "person", "car": "vehicle", "truck": "vehicle", "bus": "vehicle", "motorcycle": "vehicle",
@@ -78,6 +79,7 @@ def main() -> None:
     ap.add_argument("--tile", type=int, default=0,
                     help="detect on overlapping tiles of this size (px) for small/distant objects; 0 = whole frame")
     ap.add_argument("--vlm-url", default="http://localhost:8001/v1", help="OpenAI-compatible base URL (vLLM)")
+    ap.add_argument("--no-vlm", action="store_true", help="detector/tracker only (for detector evaluation runs)")
     ap.add_argument("--vlm-model", default="Qwen/Qwen3-VL-4B-Instruct")
     ap.add_argument("--vlm-api-key", default="not-needed")
     ap.add_argument("--embed-model", default="google/siglip2-base-patch16-224")
@@ -108,7 +110,7 @@ def main() -> None:
             return dets
     tracker = sv.ByteTrack(frame_rate=int(round(args.fps)))
     gate = KeyframeGate()
-    vlm = VLMDescriber(args.vlm_url, args.vlm_model, args.vlm_api_key)
+    vlm = None if args.no_vlm else VLMDescriber(args.vlm_url, args.vlm_model, args.vlm_api_key)
     zone_name = ZONE_NAMES[args.zone]
 
     tracks: dict[int, TrackMemory] = {}
@@ -140,7 +142,7 @@ def main() -> None:
             image_rel = f"keyframes/{frame_no:06d}.jpg"
             (out / image_rel).write_bytes(jpeg.tobytes())
             to_describe = [(b[0], b[2], b[3]) for b in boxes if b[0] in decision.describe_track_ids]
-            res = vlm.describe(jpeg.tobytes(), zone_name, to_describe)
+            res = vlm.describe(jpeg.tobytes(), zone_name, to_describe) if vlm else VLMResult("", {}, 0.0, 0, 0, True)
             stats["keyframes"] += 1
             stats["vlm_calls"] += 1
             stats["vlm_s"] += res.latency_s

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Drone Security Analyst{% endblock %}</title>
-  <link rel="stylesheet" href="/static/app.css">
+  <link rel="stylesheet" href="/static/app.css?v={{ v }}">
 </head>
 <body>
   <aside class="side">
@@ -15,12 +15,13 @@
       <a href="/search" class="{{ 'on' if page == 'search' }}">Search frames</a>
       <a href="/entities" class="{{ 'on' if page == 'entities' }}">People &amp; vehicles</a>
       <a href="/chat" class="{{ 'on' if page == 'chat' }}">Ask the analyst</a>
+      <a href="/rules" class="{{ 'on' if page == 'rules' }}">Rules</a>
       <a href="/docs" target="_blank" rel="noopener">API docs</a>
     </nav>
     <div class="foot">Times in {{ site.timezone.key }}</div>
   </aside>
   <main>{% block content %}{% endblock %}</main>
-  <script src="/static/app.js"></script>
+  <script src="/static/app.js?v={{ v }}"></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

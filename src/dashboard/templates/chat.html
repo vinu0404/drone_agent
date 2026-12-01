@@ -16,9 +16,17 @@
 {% endblock %}
 {% block scripts %}<script>
 let thread = null; const msgs = document.getElementById('msgs');
-function citeLink(c) {
-  const href = c.kind === 'frame' ? `/api/v1/frames/${c.id}` : c.kind === 'alert' ? `/alerts` : '#';
-  return el('a', { class: 'chip', href, target: '_blank' }, `${c.kind} ${c.id}`);
+function citeLink(c, holder) {
+  if (c.kind !== 'frame') return el('a', { class: 'chip', href: '/alerts' }, `${c.kind} ${c.id}`);
+  const chip = el('button', { class: 'chip', type: 'button' }, `frame ${c.id}`);
+  chip.onclick = async () => {  // open the cited evidence inline so the answer can be checked against it
+    const f = await api(`/api/v1/frames/${c.id}`);
+    holder.replaceChildren(el('div', { class: 'evidence' },
+      f.image_url ? el('img', { src: f.image_url, alt: f.caption }) : el('div', { class: 'textthumb' }, 'text-simulated frame'),
+      el('div', {}, el('b', {}, `${dt(f.ts)} · ${f.zone_name} · frame ${f.frame_no}`), el('div', {}, f.caption),
+        el('div', { class: 'chips' }, f.objects.map(o => el('span', { class: `chip ${o.object_class}` }, o.label))))));
+  };
+  return chip;
 }
 async function ask(text) {
   document.getElementById('suggest')?.remove();
@@ -28,10 +36,11 @@ async function ask(text) {
   try {
     const r = await api('/api/v1/agent/chat', { method: 'POST', body: { message: text, thread_id: thread, mission_id: mid ? Number(mid) : null } });
     thread = r.thread_id;
+    const holder = el('div', {});
     pending.replaceWith(el('div', { class: 'msg bot' }, el('div', { style: 'white-space:pre-wrap' }, r.answer),
       r.recommendations.length ? el('ul', { class: 'recs' }, r.recommendations.map(x => el('li', {}, x))) : null,
-      r.citations.length ? el('div', { class: 'cites' }, r.citations.map(citeLink)) : null,
-      el('div', { class: 'meta' }, `${r.tool_calls} tool calls${r.dropped_citations ? ` · ${r.dropped_citations} unverifiable citation(s) removed` : ''}`)));
+      r.citations.length ? el('div', { class: 'cites' }, r.citations.map(c => citeLink(c, holder))) : null, holder,
+      el('div', { class: 'meta' }, `${r.tool_calls} tool calls · ${r.input_tokens.toLocaleString()} input tokens${r.dropped_citations ? ` · ${r.dropped_citations} unverifiable citation(s) removed` : ''}`)));
   } catch (err) { pending.replaceWith(el('div', { class: 'msg bot err' }, err.message)); }
   msgs.scrollTop = msgs.scrollHeight;
 }

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="top"><div><h1>Rules from policy</h1><div class="sub">Write the security policy in plain English. The AI drafts alert rules, which are validated against the rule schema and the site map. Drafts are never applied automatically: a person reviews them first.</div></div></div>
+<div class="grid cols-2">
+  <section class="card">
+    <h2>Security policy</h2>
+    <form id="f">
+      <textarea id="policy" rows="14" maxlength="5000" required>{{ policy }}</textarea>
+      <div class="row"><button class="btn" id="go">Draft rules</button><span class="sub" id="msg"></span></div>
+    </form>
+  </section>
+  <section class="card">
+    <div class="row"><h2>Drafted rules</h2><span class="spacer"></span><span id="valid" class="pill" hidden></span></div>
+    <ul id="errors" class="err"></ul>
+    <pre class="mono" id="yaml" style="white-space:pre-wrap;max-height:520px;overflow:auto">Nothing drafted yet.</pre>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+document.getElementById('f').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const msg = document.getElementById('msg'), go = document.getElementById('go'), pill = document.getElementById('valid');
+  go.disabled = true; msg.textContent = 'Drafting…'; msg.className = 'sub';
+  try {
+    const r = await api('/api/v1/rules/generate', { method: 'POST', body: { policy: document.getElementById('policy').value } });
+    document.getElementById('yaml').textContent = r.yaml;
+    document.getElementById('errors').replaceChildren(...r.errors.map(x => el('li', {}, x)));
+    pill.hidden = false; pill.textContent = r.valid ? `valid · ${r.rules.length} rules` : 'needs fixes';
+    pill.className = `pill ${r.valid ? 's-completed' : 's-failed'}`;
+    msg.textContent = '';
+  } catch (err) { msg.textContent = err.message; msg.className = 'err'; }
+  finally { go.disabled = false; }
+});
+</script>{% endblock %}
