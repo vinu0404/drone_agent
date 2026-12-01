@@ -129,7 +129,7 @@ Request: `{ "policy": str (1–5000) }`.
 Server-Sent Events. Event types: `frame`, `telemetry`, `log`, `alert`, `mission`. Each `data:` is JSON. A keep-alive comment is sent every 15 s.
 
 ## Dashboard (HTML)
-`/`, `/missions/{id}`, `/alerts`, `/search`, `/entities`, `/chat`.
+`/`, `/missions/{id}`, `/alerts`, `/search`, `/entities`, `/chat`, `/rules`.
 
 ## Changelog
 - 2026-11-30: v1 contract created.

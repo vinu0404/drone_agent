@@ -229,8 +229,3 @@ vllm.log
 *.pth
 demo/out/
 
-# Assignment brief (confidential, never committed)
-FlytBase*.pdf
-report/
-demo/voice/
-demo/VOICEOVER.md

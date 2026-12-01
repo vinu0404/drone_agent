@@ -19,7 +19,7 @@ It works on two kinds of input, both turned into the same `FrameObservation` rec
 | Context for long missions | Summary pyramid: 1-minute window → 10-minute segment → mission → one line; each summary is checked against its own source text |
 | Q&A agent | LangChain `create_agent` on gpt-5.6-luna with 10 typed tools, verified citations and recommendations; conversation state in Postgres |
 | AI-generated rules | `POST /api/v1/rules/generate` turns a plain-English security policy into validated YAML rules for human review (never auto-applied) |
-| Dashboard | FastAPI + HTML/CSS: live patrol (map, telemetry, streaming alerts over SSE), alerts, search, people & vehicles, chat |
+| Dashboard | FastAPI + HTML/CSS: live patrol (map, telemetry, streaming alerts over SSE), alerts, search, people & vehicles, chat, rules from policy |
 
 ## Run it
 
