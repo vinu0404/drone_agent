@@ -58,5 +58,28 @@ services:
       db:
         condition: service_healthy
 
+  # Demo video: records the real running app (profile "demo"; not part of the normal stack)
+  recorder:
+    image: mcr.microsoft.com/playwright/python:v1.65.2-noble
+    profiles: ["demo"]
+    working_dir: /work
+    volumes:
+      - .:/work
+    environment:
+      APP_URL: http://api:8000
+      DB_URL: postgresql://drone:drone@db:5432/drone
+    command: ["bash", "-c", "pip install -q playwright==1.65.2 httpx psycopg[binary] && python demo/record.py"]
+    depends_on:
+      api:
+        condition: service_started
+
+  ffmpeg:
+    image: linuxserver/ffmpeg:9.0.2
+    profiles: ["demo"]
+    working_dir: /work
+    volumes:
+      - .:/work
+    entrypoint: ["bash", "/work/demo/build.sh"]
+
 volumes:
   pgdata:

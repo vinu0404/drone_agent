@@ -29,7 +29,8 @@ class FakeLLM:
             lines = [l[2:] for l in user.splitlines() if l.startswith("- ")]
             return SummaryText(summary=" ".join(re.sub(r"^\[[^\]]*\] ", "", l) for l in lines[:3]) or "No activity."), usage
         if schema is GeneratedRules:
-            return GeneratedRules(yaml=self.rules_yaml or ""), usage
+            y = self.rules_yaml.pop(0) if isinstance(self.rules_yaml, list) else self.rules_yaml  # list = successive drafts
+            return GeneratedRules(yaml=y or ""), usage
         raise AssertionError(f"unexpected schema {schema}")
 
     def ask_about_image(self, image_path, question):

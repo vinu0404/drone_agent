@@ -51,19 +51,28 @@ class RuleGenerator:
         with tracer.start_as_current_span("RuleGenerator.generate"):
             zones = "\n".join(f"- {z.id}: {z.name}{' (restricted)' if z.restricted else ''}" for z in self.site.zones)
             user = f"Zone ids on this property:\n{zones}\n\nSecurity policy:\n{policy}"
-            draft, _ = self.llm.structured(SYSTEM, user, GeneratedRules, reasoning_effort="medium")
-            text = draft.yaml.strip().removeprefix("```yaml").removeprefix("```").removesuffix("```").strip()
-            errors: list[str] = []
-            rules: list[dict] = []
-            try:
-                ruleset = parse_rules_yaml(text)
-                rules = [r.model_dump() for r in ruleset.rules]
-                unknown = {z for r in ruleset.rules for z in (getattr(r, "zones", "*") if getattr(r, "zones", "*") != "*" else [])
-                           if z != "restricted" and self.site.zone(z) is None}
-                if unknown:
-                    errors.append(f"unknown zone ids: {sorted(unknown)}")
-            except ValidationError as e:
-                errors += [f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}" for err in e.errors()]
-            except Exception as e:  # YAML syntax or template errors
-                errors.append(str(e))
+            text, rules, errors = self._draft(user)
+            if errors:
+                # one repair round: show the model its own draft and the validator's errors
+                repair = (f"{user}\n\nYour previous draft:\n{text}\n\nIt failed validation with these errors:\n"
+                          + "\n".join(f"- {e}" for e in errors) + "\n\nReturn the corrected YAML for the whole rule set.")
+                text, rules, errors = self._draft(repair)
             return RuleGenerationResponse(yaml=text, rules=rules, valid=not errors, errors=errors)
+
+    def _draft(self, user: str) -> tuple[str, list[dict], list[str]]:
+        draft, _ = self.llm.structured(SYSTEM, user, GeneratedRules, reasoning_effort="medium")
+        text = draft.yaml.strip().removeprefix("```yaml").removeprefix("```").removesuffix("```").strip()
+        errors: list[str] = []
+        rules: list[dict] = []
+        try:
+            ruleset = parse_rules_yaml(text)
+            rules = [r.model_dump() for r in ruleset.rules]
+            unknown = {z for r in ruleset.rules for z in (getattr(r, "zones", "*") if getattr(r, "zones", "*") != "*" else [])
+                       if z != "restricted" and self.site.zone(z) is None}
+            if unknown:
+                errors.append(f"unknown zone ids: {sorted(unknown)}")
+        except ValidationError as e:
+            errors += [f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}" for err in e.errors()]
+        except Exception as e:  # YAML syntax or template errors
+            errors.append(str(e))
+        return text, rules, errors

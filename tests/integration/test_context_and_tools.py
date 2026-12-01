@@ -58,6 +58,16 @@ def test_rule_generation_validates_llm_output(client_with_llm, fake_llm):
     assert not bad["valid"] and bad["errors"]
 
 
+def test_rule_generation_repairs_invalid_draft_once(client_with_llm, fake_llm):
+    good = ("rules:\n  - id: fence_loiter\n    type: dwell\n    classes: [person]\n    zones: [perimeter]\n"
+            "    min_seconds: 120\n    severity: high\n    message: '{subject} loitering at {zone}, {time}.'\n")
+    fake_llm.rules_yaml = [good.replace("[perimeter]", "[moon]"), good]
+    r = client_with_llm.post("/api/v1/rules/generate", json={"policy": "Anyone at the fence for 2 minutes is loitering."}).json()
+    assert r["valid"] and r["rules"][0]["zones"] == ["perimeter"]
+    repair_prompt = fake_llm.calls[-1][1]
+    assert "failed validation" in repair_prompt and "moon" in repair_prompt
+
+
 def test_vector_leg_used_when_embeddings_exist(client_with_llm, run_scenario_llm):
     m = run_scenario_llm(SCENARIO)
     r = client_with_llm.get("/api/v1/search", params={"q": "hoodie at the gate", "mission_id": m["id"]}).json()

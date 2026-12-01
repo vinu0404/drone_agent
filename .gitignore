@@ -227,3 +227,4 @@ data/raw/
 bundles.tgz
 vllm.log
 *.pth
+demo/out/
