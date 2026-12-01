@@ -34,5 +34,3 @@ Raw numbers are in [results/](results/).
 ## Known limits
 
 - The detector misses most people seen from high above; it needs training on drone images.
-- VLM descriptions were checked by eye, not scored against labels.
-- The Okutama sample's labels lag the video by 18 frames; use `vision/eval_okutama.py --label-offset 18`.

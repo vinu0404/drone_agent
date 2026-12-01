@@ -62,7 +62,7 @@ src/           FastAPI app: controller -> manager -> db_models per module
   dashboard/     HTML templates and static assets
 vision/        GPU-only video pipeline (never installed locally)
 eval/ scripts/ tests/
-docs/          REQUIREMENTS, DESIGN (with ADRs), API, TESTING, results/
+docs/          DESIGN (with ADRs), API, TESTING, results/
 ```
 
 ## Key design decisions

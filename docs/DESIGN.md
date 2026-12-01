@@ -1,7 +1,7 @@
 # Drone Security Analyst Agent: design
 
 ## Context
-Built from [REQUIREMENTS.md](REQUIREMENTS.md). Key numbers:
+Targets:
 - alert p95 < 1 s;
 - search p95 < 500 ms on 100 k frames;
 - 10 drones × 24 h replay;
@@ -12,27 +12,27 @@ Everything local runs in Docker Compose. Vision models run only on a GPU host.
 ## Architecture
 ```mermaid
 flowchart LR
-  subgraph GPU host (Lightning / Colab, offline)
-    V[video] --> S[sample 2 fps] --> D[RF-DETR-M detect] --> T[ByteTrack]
-    T --> K[keyframe gate] --> Q[Qwen3-VL-4B via vLLM\nJSON schema output]
-    T --> E[SigLIP2 crop embedding\none per track]
-    Q --> B[(bundle: observations.jsonl\ntracks.jsonl, keyframes/, crops/)]
+  subgraph GPU["GPU host (Lightning / Colab, offline)"]
+    V["video"] --> S["sample 2 fps"] --> D["RF-DETR-M detect"] --> T["ByteTrack"]
+    T --> K["keyframe gate"] --> Q["Qwen3-VL-4B via vLLM<br/>JSON schema output"]
+    T --> E["SigLIP2 crop embedding<br/>one per track"]
+    Q --> B[("bundle: observations.jsonl<br/>tracks.jsonl, keyframes/, crops/")]
     E --> B
   end
-  subgraph Docker on the host
-    TXT[text scenario\nFrame N / Time lines] --> P
-    B --> IMP[bundle importer] --> P
-    P[pipeline\nreplay on mission clock] --> TR[tracker + entity resolver]
-    TR --> R[rule engine\nYAML rules, deterministic]
-    TR --> IDX[(Postgres + pgvector\nframes, observations, tracks,\nentities, events, alerts, summaries)]
+  subgraph HOST["Docker on the host"]
+    TXT["text scenario<br/>Frame N / Time lines"] --> P
+    B --> IMP["bundle importer"] --> P
+    P["pipeline<br/>replay on mission clock"] --> TR["tracker + entity resolver"]
+    TR --> R["rule engine<br/>YAML rules, deterministic"]
+    TR --> IDX[("Postgres + pgvector<br/>frames, observations, tracks,<br/>entities, events, alerts, summaries")]
     R --> IDX
-    P --> BUS[event bus] --> SSE[SSE stream] --> UI[dashboard\nHTML/CSS/JS]
-    IDX --> SR[hybrid search]
-    IDX --> CTX[summary pyramid\n+ entity memory]
-    AG[LangChain agent\ngpt-5.6-luna] --> SR & CTX & IDX
+    P --> BUS["event bus"] --> SSE["SSE stream"] --> UI["dashboard<br/>HTML/CSS/JS"]
+    IDX --> SR["hybrid search"]
+    IDX --> CTX["summary pyramid<br/>+ entity memory"]
+    AG["LangChain agent<br/>gpt-5.6-luna"] --> SR & CTX & IDX
     UI --> AG
   end
-  CTX -. summaries .-> OAI[(OpenAI API)]
+  CTX -. summaries .-> OAI[("OpenAI API")]
   AG -. chat .-> OAI
   SR -. embeddings .-> OAI
 ```
