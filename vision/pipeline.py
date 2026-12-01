@@ -246,6 +246,8 @@ def _embed_crops(model_name: str, crops: dict[int, str]) -> dict[int, list[float
         with torch.no_grad():
             inputs = processor(images=images, return_tensors="pt").to(device)
             feats = model.get_image_features(**inputs)
+            if not torch.is_tensor(feats):  # transformers 5 returns an output object
+                feats = feats.pooler_output
             feats = torch.nn.functional.normalize(feats, dim=-1).cpu().tolist()
         for (tid, _), vec in zip(batch, feats, strict=True):
             out[tid] = [round(x, 6) for x in vec]
