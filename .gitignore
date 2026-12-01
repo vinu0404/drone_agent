@@ -221,3 +221,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+vision/clips.txt
+data/raw/
+.venv-gpu/
+bundles.tgz
+vllm.log

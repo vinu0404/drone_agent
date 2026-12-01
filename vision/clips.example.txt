@@ -1,0 +1,2 @@
+# name|url|zone|start_s|end_s|credit   (only clips the owner has approved)
+# gate_night|https://www.youtube.com/watch?v=XXXX|main_gate|4|34|Channel name (YouTube standard licence)
