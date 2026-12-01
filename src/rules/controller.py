@@ -5,11 +5,12 @@ from fastapi import APIRouter
 from common.logger import tracer
 from rules.generator import RuleGenerationRequest, RuleGenerationResponse, RuleGenerator
 from rules.models import RuleSet
+from usage.manager import UsageServiceManager
 
 
 class RuleRestController:
-    def __init__(self, generator: RuleGenerator, ruleset_provider: Callable[[], RuleSet]):
-        self.generator, self.ruleset_provider = generator, ruleset_provider
+    def __init__(self, generator: RuleGenerator, ruleset_provider: Callable[[], RuleSet], usage: UsageServiceManager):
+        self.generator, self.ruleset_provider, self.usage = generator, ruleset_provider, usage
 
     def prepare(self, router: APIRouter) -> None:
         @router.get("/rules", tags=["rules"])
@@ -20,4 +21,5 @@ class RuleRestController:
         @router.post("/rules/generate", response_model=RuleGenerationResponse, tags=["rules"])
         def generate(payload: RuleGenerationRequest):
             with tracer.start_as_current_span("RuleRestController.generate"):
+                self.usage.consume("ai")
                 return self.generator.generate(payload.policy)

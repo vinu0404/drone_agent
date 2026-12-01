@@ -107,6 +107,8 @@ class AgentServiceManager:
         self._pool = ConnectionPool(
             _psycopg_url(self.settings.database_url), min_size=1, max_size=5, open=True,
             kwargs={"autocommit": True, "prepare_threshold": 0, "row_factory": dict_row},
+            # hosted Postgres (e.g. Neon) suspends when idle; test connections before handing them out
+            check=ConnectionPool.check_connection, max_idle=120,
         )
         self._checkpointer = PostgresSaver(self._pool, serde=checkpoint_serde())
         self._checkpointer.setup()

@@ -46,6 +46,14 @@ docker compose --profile test run --rm tests python scripts/scalability_test.py 
 docker compose --profile test run --rm tests python eval/agent_eval.py --base-url http://api:8000
 ```
 
+## Deploy (free: Render + Neon)
+
+1. Create a free [Neon](https://neon.tech) Postgres project and copy its connection string.
+2. On [Render](https://render.com), create a Blueprint from this repo (`render.yaml`), then set `DATABASE_URL` (Neon) and `OPENAI_API_KEY`.
+3. On first start the app runs migrations and loads the demo patrol and drone videos, so you can search and chat right away.
+   AI calls and new missions are capped per day (`DAILY_AI_LIMIT`, `DAILY_MISSION_LIMIT`) to keep a public demo's costs bounded.
+   The free service sleeps after 15 minutes idle; the first visit after that takes about a minute.
+
 ## Layout
 
 ```

@@ -3,7 +3,7 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -51,6 +51,20 @@ class Settings(BaseSettings):
 
     # Summaries
     summary_window_s: int = Field(default=60, ge=10)
+
+    # Public deployment
+    seed_demo_data: bool = False  # load the demo patrol + video missions at startup when the database is empty
+    daily_ai_limit: int = Field(default=0, ge=0)  # AI calls (chat, rule drafting, summary builds) per UTC day; 0 = no limit
+    daily_mission_limit: int = Field(default=0, ge=0)  # new missions per UTC day; 0 = no limit
+
+    @field_validator("database_url")
+    @classmethod
+    def _sqlalchemy_url(cls, v: str) -> str:
+        # Hosted Postgres (e.g. Neon) hands out postgres:// or postgresql:// URLs; SQLAlchemy needs the driver name.
+        for prefix in ("postgres://", "postgresql://"):
+            if v.startswith(prefix):
+                return "postgresql+psycopg://" + v[len(prefix):]
+        return v
 
 
 @lru_cache

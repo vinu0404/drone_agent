@@ -1,0 +1,25 @@
+# Render Blueprint: the app as one free Docker web service. The database is Neon (free Postgres with pgvector).
+# Secrets are entered in the Render dashboard, never committed.
+services:
+  - type: web
+    name: drone-security-agent
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL        # Neon connection string (postgresql://...?sslmode=require)
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: APP_ENV
+        value: prod
+      - key: LOG_FORMAT
+        value: json
+      - key: DB_POOL_SIZE
+        value: "3"
+      - key: SEED_DEMO_DATA      # load the demo patrol and drone videos on first start
+        value: "true"
+      - key: DAILY_AI_LIMIT      # chat + rule drafting + summary builds per UTC day
+        value: "150"
+      - key: DAILY_MISSION_LIMIT # new missions per UTC day
+        value: "20"

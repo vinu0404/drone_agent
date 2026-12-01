@@ -11,7 +11,7 @@ from sqlalchemy import create_engine, text
 from common.config import Settings
 
 ROOT = Path(__file__).resolve().parents[2]
-TABLES = "alerts, events, observations, tracks, entities, summaries, telemetry, frames, missions"
+TABLES = "alerts, events, observations, tracks, entities, summaries, telemetry, frames, missions, usage_counters"
 
 
 @pytest.fixture(scope="session")

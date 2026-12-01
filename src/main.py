@@ -1,5 +1,6 @@
 """FastAPI entry point: wiring (constructor injection), lifespan, health checks."""
 
+import asyncio
 from contextlib import asynccontextmanager
 from datetime import timedelta
 from pathlib import Path
@@ -45,6 +46,9 @@ from telemetry.db_models import TelemetryModelService
 from tracking.controller import EntityRestController
 from tracking.db_models import TrackingModelService
 from tracking.manager import EntityServiceManager
+from usage.db_models import UsageModelService
+from usage.manager import UsageServiceManager
+from seed.manager import SeedServiceManager
 
 
 class AppContainer:
@@ -83,17 +87,18 @@ class AppContainer:
                             search=self.search, alerts=self.alerts, entities=self.entities, summaries=self.summaries,
                             telemetry=self.telemetry_db, llm=self.llm, max_rows=settings.agent_tool_result_limit)
         self.agent = AgentServiceManager(settings, self.site, tools, self.frame_db, self.alert_db, self.missions)
+        self.usage = UsageServiceManager(UsageModelService(self.db), settings.daily_ai_limit, settings.daily_mission_limit)
 
     def register(self, router: APIRouter) -> None:
-        MissionRestController(self.missions).prepare(router)
+        MissionRestController(self.missions, self.usage).prepare(router)
         AlertRestController(self.alerts).prepare(router)
         FrameRestController(self.frames).prepare(router)
         SearchRestController(self.search).prepare(router)
         EntityRestController(self.entities).prepare(router)
         StreamRestController(self.bus).prepare(router)
-        SummaryRestController(self.summaries).prepare(router)
-        RuleRestController(self.rule_generator, lambda: self.ruleset).prepare(router)
-        AgentRestController(self.agent).prepare(router)
+        SummaryRestController(self.summaries, self.usage).prepare(router)
+        RuleRestController(self.rule_generator, lambda: self.ruleset, self.usage).prepare(router)
+        AgentRestController(self.agent, self.usage).prepare(router)
 
     def db_ok(self) -> bool:
         try:
@@ -116,8 +121,15 @@ def create_app(settings: Settings | None = None, llm: LLMClient | None = None) -
         if interrupted:
             logger.warning("Marked %s interrupted missions as failed", interrupted)
         container.agent.start()
+        seeding = None
+        if settings.seed_demo_data:
+            seeder = SeedServiceManager(container.missions, container.summaries, Path("scenarios"),
+                                        settings.data_dir, container.llm.available)
+            seeding = asyncio.create_task(seeder.seed_if_empty())
         logger.info("Drone Security Analyst Agent ready (site: %s, %s rules)", container.site.name, len(container.ruleset.rules))
         yield
+        if seeding and not seeding.done():
+            seeding.cancel()
         await container.runner.shutdown()
         container.agent.stop()
         container.db.dispose()

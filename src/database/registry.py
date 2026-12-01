@@ -7,3 +7,4 @@ from frames.db_models import Frame, Observation  # noqa: F401
 from missions.db_models import Mission  # noqa: F401
 from telemetry.db_models import Telemetry  # noqa: F401
 from tracking.db_models import Entity, Track  # noqa: F401
+from usage.db_models import UsageCounter  # noqa: F401

@@ -34,6 +34,11 @@ class ConflictError(AppError):
     error_code = "CONFLICT"
 
 
+class TooManyRequestsError(AppError):
+    status_code = 429
+    error_code = "TOO_MANY_REQUESTS"
+
+
 class ServiceUnavailableError(AppError):
     status_code = 503
     error_code = "SERVICE_UNAVAILABLE"
