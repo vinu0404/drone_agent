@@ -16,6 +16,18 @@ else
   source .venv-gpu/bin/activate
   echo "Packages already installed; skipping."
 fi
+# Fetch every model once up front (all land in persistent storage): RF-DETR-M weights, SigLIP2, Qwen3-VL-4B.
+if [[ ! -f .venv-gpu/.models ]]; then
+  python - <<'PY'
+from huggingface_hub import snapshot_download
+from rfdetr import RFDETRMedium
+RFDETRMedium()                                   # downloads rf-detr-medium weights
+snapshot_download("google/siglip2-base-patch16-224")
+snapshot_download("Qwen/Qwen3-VL-4B-Instruct")
+print("models cached")
+PY
+  touch .venv-gpu/.models
+fi
 # Model weights are cached in ~/.cache/huggingface (persistent), so later starts don't re-download.
 curl -sf http://localhost:8001/v1/models >/dev/null && { echo "vLLM already running"; exit 0; }
 

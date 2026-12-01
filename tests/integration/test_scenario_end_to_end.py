@@ -102,3 +102,17 @@ def test_validation_and_not_found_errors(client):
 def test_health_and_ready(client):
     assert client.get("/health").json() == {"status": "ok"}
     assert client.get("/ready").json()["db"] == "ok"
+
+
+def test_llm_down_alerts_still_raised_and_llm_endpoints_503(client, run_scenario):
+    # this client has no API key: indexing and alerts must still work, LLM endpoints fail cleanly
+    mission = run_scenario("scenarios/day_and_night_patrol.txt")
+    assert client.get("/api/v1/alerts", params={"mission_id": mission["id"]}).json()["pagination"]["total_count"] == 6
+    r = client.post("/api/v1/agent/chat", json={"message": "anything at the gate?"})
+    assert r.status_code == 503 and r.json()["error_code"] == "LLM_UNAVAILABLE"
+
+
+def test_bundle_path_cannot_escape_data_dir(client):
+    r = client.post("/api/v1/missions/video", json={
+        "name": "x", "drone_id": "d1", "bundle_dir": "../../etc", "start_time": "2026-11-20T10:00:00+05:30"})
+    assert r.status_code == 400 and r.json()["error_code"] == "BUNDLE_INVALID"

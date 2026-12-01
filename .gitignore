@@ -226,3 +226,4 @@ data/raw/
 .venv-gpu/
 bundles.tgz
 vllm.log
+*.pth

@@ -79,11 +79,12 @@ flowchart LR
    The legs are merged with RRF (k = 60) and paged.
 4. **Summaries.**
    1. `POST /missions/{id}/summaries/build` summarises each closed 1-minute window once, from its structured events (not raw captions).
-   2. Window summaries roll up into a flight summary, then a mission summary, then a 1-sentence summary.
+   2. Window summaries roll up into segment summaries (10 windows each), then a mission summary, then a 1-sentence summary.
    3. Each summary stores the event ids it used.
-   4. A checker rejects any summary that mentions an object class or zone not present in its events.
+   4. A checker rejects any summary that mentions an object class or zone not present in its own source text.
 5. **Agent.**
-   1. The agent runs `create_agent(model=ChatOpenAI(gpt-5.6-luna), tools, response_format=AgentAnswer, middleware=[summarization, tool-call limit, model retry], checkpointer=PostgresSaver)`.
+   1. The agent runs `create_agent(model=ChatOpenAI(gpt-5.6-luna), tools, response_format=AgentAnswer, middleware=[context editing, summarization, tool-call limit, model retry], checkpointer=PostgresSaver)`.
+   The checkpointer's serializer revives only our own `AgentAnswer`/`Citation` types plus LangGraph's safe built-ins (strict msgpack allowlist).
    2. Tools call managers.
    3. Tool results are capped (top-k + total count).
 
@@ -149,7 +150,7 @@ Index `(mission_id, ts)`.
 Indexes: `(mission_id, ts)`, `(status, ts)`, `(rule_id)`.
 
 **summaries**:
-- `mission_id` FK · `level` str CHECK in (window, flight, mission, one_line) · `start_ts`, `end_ts` · `text`;
+- `mission_id` FK · `level` str CHECK in (window, segment, mission, one_line) · `start_ts`, `end_ts` · `text`;
 - `event_ids` int[] · `model` str · `input_tokens`, `output_tokens` int null.
 
 UNIQUE `(mission_id, level, start_ts)` (each window is summarised once). The `event_ids` array holds the ids used, kept for traceability.

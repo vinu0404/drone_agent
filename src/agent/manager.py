@@ -22,6 +22,7 @@ from langchain.agents.middleware import (
 from langchain_core.messages import HumanMessage, ToolMessage
 from langchain_openai import ChatOpenAI
 from langgraph.checkpoint.postgres import PostgresSaver
+from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 from pydantic import Field
@@ -66,6 +67,14 @@ class AgentAnswer(BaseModel):
     recommendations: list[str] = Field(default_factory=list, description="1-3 concrete next steps")
 
 
+def checkpoint_serde() -> JsonPlusSerializer:
+    """Checkpoint serializer that only revives our own answer types (plus LangGraph's safe built-ins),
+    so follow-up turns keep working when LangGraph turns strict msgpack loading on by default."""
+    return JsonPlusSerializer(allowed_msgpack_modules=[
+        (AgentAnswer.__module__, AgentAnswer.__name__), (Citation.__module__, Citation.__name__),
+    ])
+
+
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=2000)
     thread_id: str | None = Field(default=None, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
@@ -99,7 +108,7 @@ class AgentServiceManager:
             _psycopg_url(self.settings.database_url), min_size=1, max_size=5, open=True,
             kwargs={"autocommit": True, "prepare_threshold": 0, "row_factory": dict_row},
         )
-        self._checkpointer = PostgresSaver(self._pool)
+        self._checkpointer = PostgresSaver(self._pool, serde=checkpoint_serde())
         self._checkpointer.setup()
 
     def stop(self) -> None:

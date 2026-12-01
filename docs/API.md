@@ -95,8 +95,8 @@ Paginated event log, oldest first: `{ id, ts, event_type, zone, track_key, frame
 - Errors: 404 `MISSION_NOT_FOUND` · 409 `MISSION_NOT_COMPLETED` · 503 `LLM_UNAVAILABLE`.
 
 ### GET /api/v1/missions/{mission_id}/summaries
-- Query: `level?` (window|flight|mission|one_line).
-- Paginated by `start_ts`: `{ id, level, start_ts, end_ts, text, event_ids }`.
+- Query: `level?` (window|segment|mission|one_line), `page`, `page_size`.
+- 200: `{ "items": [{ id, level, start_ts, end_ts, text, event_ids }], "pagination": {...} }`, ordered by `start_ts`.
 
 ## Agent
 ### POST /api/v1/agent/chat
@@ -108,8 +108,11 @@ Request:
   ```json
   { "thread_id": str, "answer": str,
     "citations": [{ "kind": "frame"|"alert"|"event"|"summary", "id": int }],
-    "recommendations": [str], "tool_calls": int }
+    "recommendations": [str], "tool_calls": int,
+    "dropped_citations": int, "input_tokens": int, "output_tokens": int }
   ```
+- `dropped_citations`: citations the model gave that did not match a real frame/alert and were removed.
+- `input_tokens`/`output_tokens`: this turn only, to show context stays bounded as missions grow.
 - Errors: 422 · 503 `LLM_UNAVAILABLE`.
 
 ## Rules
@@ -126,7 +129,7 @@ Request: `{ "policy": str (1–5000) }`.
 Server-Sent Events. Event types: `frame`, `telemetry`, `log`, `alert`, `mission`. Each `data:` is JSON. A keep-alive comment is sent every 15 s.
 
 ## Dashboard (HTML)
-`/`, `/missions/{id}`, `/alerts`, `/search`, `/entities`, `/summaries/{mission_id}`, `/chat`.
+`/`, `/missions/{id}`, `/alerts`, `/search`, `/entities`, `/chat`.
 
 ## Changelog
 - 2026-11-30: v1 contract created.
