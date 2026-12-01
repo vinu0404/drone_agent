@@ -201,10 +201,14 @@ def _load_detector(name: str, threshold: float):
 
     if name == "rfdetr-m":
         from rfdetr import RFDETRMedium
-        from rfdetr.util.coco_classes import COCO_CLASSES
+        try:
+            from rfdetr.utilities.class_names import COCO_CLASSES  # rfdetr >= 1.9
+        except ImportError:
+            from rfdetr.util.coco_classes import COCO_CLASSES
 
         model = RFDETRMedium()
-        model.optimize_for_inference()
+        if hasattr(model, "optimize_for_inference"):  # removed in rfdetr 1.9
+            model.optimize_for_inference()
 
         def detect(frame):
             dets = model.predict(frame[:, :, ::-1].copy(), threshold=threshold)  # RF-DETR expects RGB
