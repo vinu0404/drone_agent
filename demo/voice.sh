@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Put the voiceover on the video, one audio file per scene, kept in sync.
-#   demo/voice/01.m4a … 11.m4a   (any of m4a/mp3/wav; a missing file = silent scene)
+#   demo/voice/01.m4a … 11.m4a   one narration file per scene (m4a/mp3/wav; a missing file = silent scene)
 # Screen-action scenes are retimed evenly to the length of their recording (0.76x-1.3x here), so speech stays
 # aligned with what's on screen; still cards (01, 10, 11) hold their last frame. No words are cut. Output: demo/out/demo_voiced.mp4
 # Run: docker compose --profile demo run --rm --entrypoint bash ffmpeg /work/demo/voice.sh
