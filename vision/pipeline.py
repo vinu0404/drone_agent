@@ -136,10 +136,12 @@ def main() -> None:
                 stats["vlm_invalid"] += 1
             if res.caption:
                 last_caption = res.caption
+            box_by_id = {b[0]: b for b in boxes}
             for tid, attrs in res.objects.items():
-                mem = tracks.get(tid)
-                if mem is None:
+                if tid not in box_by_id:  # VLM invented a box id
                     continue
+                # a track seen for the first time is described before its memory exists, so create it here
+                mem = tracks.setdefault(tid, TrackMemory(object_class=box_by_id[tid][1], label=box_by_id[tid][2]))
                 stats["objects_described"] += 1
                 label = str(attrs.pop("label", mem.label)).lower()
                 mem.label = label or mem.label
