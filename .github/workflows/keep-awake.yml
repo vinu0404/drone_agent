@@ -6,7 +6,7 @@ name: Keep Render awake
 
 on:
   schedule:
-    - cron: "*/7 * * * *"   # GitHub may run scheduled jobs late when busy
+    - cron: "3-59/7 * * * *"   # every 7 min, off the top of the hour (GitHub drops/delays :00 jobs when busy)
   workflow_dispatch:
 
 permissions: {}
