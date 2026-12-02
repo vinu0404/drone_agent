@@ -34,6 +34,7 @@ from common.logger import logger, tracer
 from common.site import Site
 from frames.db_models import FrameModelService
 from llm.client import LLMUnavailableError
+from missions.models.request import MissionListRequest
 
 SYSTEM_PROMPT = """You are the security analyst for {site_name}, a property patrolled by a docked drone.
 You answer the operator's questions about patrol footage, alerts and drone telemetry.
@@ -173,6 +174,13 @@ class AgentServiceManager:
                            f"status {m.status}). Use mission_id={m.id} unless they ask about other missions.\n")
             except Exception:
                 context = f"- Mission {mission_id} was requested but does not exist.\n"
+        # Name every mission (capped) so a question about another one ("the truck drone video") is routed to it
+        # instead of being answered from the mission the operator happens to be viewing.
+        recent = self.missions.list_all(MissionListRequest(page=1, page_size=20)).items
+        if recent:
+            listing = "; ".join(f"{m.id}: '{m.name}' ({m.source})" for m in recent)
+            context += (f"- Missions on record (id: name (text patrol or drone video)): {listing}. If the question "
+                        f"names a different mission than the one above, use that mission's id.\n")
         zones = ", ".join(f"{z.name} (id {z.id}{', restricted' if z.restricted else ''})" for z in self.site.zones)
         return SYSTEM_PROMPT.format(site_name=self.site.name, timezone=self.site.timezone.key, zones=zones,
                                     mission_context=context)
